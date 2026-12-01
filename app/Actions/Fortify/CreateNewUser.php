@@ -122,8 +122,7 @@ class CreateNewUser implements CreatesNewUsers
                 },
             ],
             'password' => $this->passwordRules(),
-            'referral_source' => ['nullable', Rule::enum(ReferralSource::class)],
-            'referral_detail' => ['nullable', 'string', 'max:255'],
+            'referral_detail' => ['required', 'string', 'max:255'],
             'viewport' => ['required', 'regex:/^\d+x\d+$/'],
             'cf-turnstile-response' => [
                 'required',
@@ -139,14 +138,16 @@ class CreateNewUser implements CreatesNewUsers
             'viewport.required' => __('Registration failed. Please try again.'),
             'viewport.regex' => __('Registration failed. Please try again.'),
             'cf-turnstile-response.required' => __('Please complete the verification check and try again.'),
+            'referral_detail.required' => __('Please tell us what brought you to the site today.'),
+            'referral_detail.max' => __('Please keep your answer to :max characters or fewer.'),
         ])->validate();
 
         return User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => $input['password'],
-            'referral_source' => $input['referral_source'] ?? null,
-            'referral_detail' => $input['referral_detail'] ?? null,
+            'referral_source' => ReferralSource::Other,
+            'referral_detail' => $input['referral_detail'],
         ]);
     }
 

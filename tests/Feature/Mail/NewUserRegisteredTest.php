@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\ReferralSource;
 use App\Mail\NewUserRegistered;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
@@ -62,4 +63,28 @@ test('email subject includes user name', function () {
     $mailable = new NewUserRegistered($user);
 
     $mailable->assertHasSubject('[New User] Jane Doe has registered');
+});
+
+test('email shows what brought the user here without the other source label', function () {
+    $user = User::factory()->withoutTwoFactor()->make([
+        'referral_source' => ReferralSource::Other,
+        'referral_detail' => 'Planning my spring concert',
+    ]);
+
+    $mailable = new NewUserRegistered($user);
+
+    $mailable->assertSeeInHtml('What brought them here:')
+        ->assertSeeInHtml('Planning my spring concert')
+        ->assertDontSeeInHtml('Found us via:');
+});
+
+test('email still shows a legacy referral source label', function () {
+    $user = User::factory()->withoutTwoFactor()->make([
+        'referral_source' => ReferralSource::Facebook,
+        'referral_detail' => null,
+    ]);
+
+    (new NewUserRegistered($user))
+        ->assertSeeInHtml('Found us via:')
+        ->assertSeeInHtml('Facebook (general)');
 });

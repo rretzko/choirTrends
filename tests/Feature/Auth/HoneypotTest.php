@@ -81,6 +81,7 @@ test('register succeeds with valid honeypot fields', function () {
         'valid_from' => $validFrom,
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasNoErrors()

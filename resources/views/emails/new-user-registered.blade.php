@@ -13,11 +13,11 @@
         <p style="margin: 8px 0;"><strong>Name:</strong> {{ $user->name }}</p>
         <p style="margin: 8px 0;"><strong>Email:</strong> {{ $user->email }}</p>
         <p style="margin: 8px 0;"><strong>Registered:</strong> {{ $user->created_at?->format('M j, Y g:i A') ?? 'N/A' }}</p>
-        @if($user->referral_source)
+        @if($user->referral_source && $user->referral_source !== \App\Enums\ReferralSource::Other)
             <p style="margin: 8px 0;"><strong>Found us via:</strong> {{ $user->referral_source->label() }}</p>
-            @if($user->referral_detail)
-                <p style="margin: 8px 0;"><strong>Detail:</strong> {{ $user->referral_detail }}</p>
-            @endif
+        @endif
+        @if($user->referral_detail)
+            <p style="margin: 8px 0;"><strong>What brought them here:</strong> {{ $user->referral_detail }}</p>
         @endif
     </div>
 

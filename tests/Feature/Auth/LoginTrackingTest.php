@@ -99,6 +99,7 @@ test('registration also creates a user_logins record', function () {
         'password_confirmation' => 'password',
         'viewport' => '390x844',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $this->assertAuthenticated();

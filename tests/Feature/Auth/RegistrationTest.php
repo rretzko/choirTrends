@@ -24,6 +24,7 @@ test('new users can register', function () {
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasNoErrors();
@@ -39,6 +40,7 @@ test('new users must verify email before accessing dashboard', function () {
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $this->assertAuthenticated();
@@ -53,13 +55,35 @@ test('registration page displays email verification disclosure', function () {
         ->assertSee('A verification email will be sent');
 });
 
-test('registration page displays how did you find us field', function () {
+test('registration page displays what brought you here field', function () {
     $this->get(route('register'))
-        ->assertSee('How did you find us?');
+        ->assertSee('What were you doing that brought you to the site today?')
+        ->assertDontSee('How did you find us?');
 });
 
-test('new users can register with a referral source', function () {
+test('new users store what brought them here as referral detail with an other source', function () {
     $response = $this->post(route('register.store'), [
+        'name' => 'Jane Doe',
+        'email' => 'jane@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'viewport' => '1920x1080',
+        'cf-turnstile-response' => 'test-token',
+        'referral_detail' => '  Planning my spring concert  ',
+    ]);
+
+    $response->assertSessionHasNoErrors();
+
+    $this->assertAuthenticated();
+    $this->assertDatabaseHas('users', [
+        'email' => 'jane@example.com',
+        'referral_source' => ReferralSource::Other->value,
+        'referral_detail' => 'Planning my spring concert',
+    ]);
+});
+
+test('a submitted referral source is ignored in favor of other', function () {
+    $this->post(route('register.store'), [
         'name' => 'Jane Doe',
         'email' => 'jane@example.com',
         'password' => 'password',
@@ -67,70 +91,58 @@ test('new users can register with a referral source', function () {
         'referral_source' => ReferralSource::Facebook->value,
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
-    ]);
+        'referral_detail' => 'Looking for repertoire',
+    ])->assertSessionHasNoErrors();
 
-    $response->assertSessionHasNoErrors();
-
-    $this->assertAuthenticated();
-    $this->assertDatabaseHas('users', [
-        'email' => 'jane@example.com',
-        'referral_source' => ReferralSource::Facebook->value,
-    ]);
+    expect(User::query()->where('email', 'jane@example.com')->value('referral_source'))
+        ->toBe(ReferralSource::Other);
 });
 
-test('new users can register with a referral source and detail', function () {
-    $response = $this->post(route('register.store'), [
-        'name' => 'Jane Doe',
-        'email' => 'jane@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-        'referral_source' => ReferralSource::Referral->value,
-        'referral_detail' => 'John Smith',
-        'viewport' => '1920x1080',
-        'cf-turnstile-response' => 'test-token',
-    ]);
-
-    $response->assertSessionHasNoErrors();
-
-    $this->assertAuthenticated();
-    $this->assertDatabaseHas('users', [
-        'email' => 'jane@example.com',
-        'referral_source' => ReferralSource::Referral->value,
-        'referral_detail' => 'John Smith',
-    ]);
-});
-
-test('new users can register without a referral source', function () {
-    $response = $this->post(route('register.store'), [
+test('registration requires what brought you here', function (?string $detail) {
+    $response = $this->post(route('register.store'), array_filter([
         'name' => 'Jane Doe',
         'email' => 'jane@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
-    ]);
+        'referral_detail' => $detail,
+    ], fn ($value) => $value !== null));
 
-    $response->assertSessionHasNoErrors();
+    $response->assertSessionHasErrors(['referral_detail' => 'Please tell us what brought you to the site today.']);
+    $this->assertGuest();
+})->with([
+    'missing' => [null],
+    'empty' => [''],
+    'whitespace only' => ['   '],
+]);
 
-    $this->assertAuthenticated();
-    $this->assertDatabaseHas('users', [
-        'email' => 'jane@example.com',
-        'referral_source' => null,
-    ]);
-});
-
-test('registration rejects invalid referral source', function () {
-    $response = $this->post(route('register.store'), [
+test('registration accepts a 255 character answer', function () {
+    $this->post(route('register.store'), [
         'name' => 'Jane Doe',
         'email' => 'jane@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
-        'referral_source' => 'InvalidSource',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
-    ]);
+        'referral_detail' => str_repeat('a', 255),
+    ])->assertSessionHasNoErrors();
 
-    $response->assertSessionHasErrors('referral_source');
+    $this->assertAuthenticated();
+});
+
+test('registration rejects an answer longer than 255 characters', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Jane Doe',
+        'email' => 'jane@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'viewport' => '1920x1080',
+        'cf-turnstile-response' => 'test-token',
+        'referral_detail' => str_repeat('a', 256),
+    ])->assertSessionHasErrors(['referral_detail' => 'Please keep your answer to 255 characters or fewer.']);
+
+    $this->assertGuest();
 });
 
 test('registration is blocked when viewport is missing', function () {
@@ -179,6 +191,7 @@ test('registration is blocked for a single-word name', function () {
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasErrors('name');
@@ -194,6 +207,7 @@ test('registration is blocked for a name with invalid characters', function () {
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasErrors('name');
@@ -209,6 +223,7 @@ test('registration accepts names with hyphens and apostrophes', function () {
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasNoErrors();
@@ -223,6 +238,7 @@ test('registration is blocked for a suspicious gmail dot pattern', function () {
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasErrors('email');
@@ -243,6 +259,7 @@ test('registration is blocked when normalized gmail matches an existing verified
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasErrors('email');
@@ -262,6 +279,7 @@ test('registration is allowed when normalized gmail matches only an unverified a
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasNoErrors();
@@ -276,6 +294,7 @@ test('registration accepts a normal gmail address with two dot segments', functi
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasNoErrors();
@@ -290,6 +309,7 @@ test('registration is blocked for an email with 6 or more consecutive digits', f
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasErrors('email');
@@ -305,6 +325,7 @@ test('registration is blocked for a non-gmail email with 6 or more consecutive d
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasErrors('email');
@@ -320,6 +341,7 @@ test('registration accepts an email with fewer than 6 consecutive digits', funct
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasNoErrors();
@@ -341,6 +363,7 @@ test('registration is blocked after rate limit is exceeded', function () {
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ]);
 
     $response->assertSessionHasErrors('email');
@@ -361,6 +384,7 @@ function registrationPayload(string $name, string $email = 'person@example.com')
         'password_confirmation' => 'password',
         'viewport' => '1920x1080',
         'cf-turnstile-response' => 'test-token',
+        'referral_detail' => 'Looking for repertoire',
     ];
 }
 
