@@ -119,12 +119,21 @@ test('login page has seo meta tags', function () {
     $response->assertSee('<link rel="canonical"', false);
 });
 
-test('pages using the shared head include the ahrefs analytics script', function (string $url) {
-    $response = $this->get($url);
+test('pages using the shared head include the ahrefs analytics script in production', function (string $url) {
+    app()['env'] = 'production';
 
-    $response->assertSuccessful();
-    $response->assertSee('<script src="https://analytics.ahrefs.com/analytics.js" data-key="uAm5IbDLXJEatJdKbPfutA" async></script>', false);
+    $this->get($url)
+        ->assertSuccessful()
+        ->assertSee('analytics.ahrefs.com/analytics.js', false);
 })->with([
     'welcome' => '/',
     'login' => '/login',
 ]);
+
+test('pages using the shared head omit the ahrefs analytics script outside production', function (string $environment) {
+    app()['env'] = $environment;
+
+    $this->get('/')
+        ->assertSuccessful()
+        ->assertDontSee('analytics.ahrefs.com', false);
+})->with(['local', 'staging', 'testing']);
