@@ -40,12 +40,10 @@
                 <flux:label>{{ __('Body') }}</flux:label>
                 <div
                     wire:ignore
-                    x-data="{ value: $wire.entangle('editBody') }"
-                    x-init="
-                        const editor = $refs.trixBody;
-                        editor.editor.loadHTML(value);
-                        editor.addEventListener('trix-change', () => { value = editor.value; });
-                    "
+                    x-data="{ value: $wire.entangle('editBody'), loaded: false, load() { const trix = this.$refs.trixBody; if (this.loaded || ! trix.editor) { return; } this.loaded = true; trix.editor.loadHTML(this.value ?? ''); } }"
+                    x-init="load()"
+                    x-on:trix-initialize="load()"
+                    x-on:trix-change="value = $event.target.value"
                 >
                     <input id="body-input" type="hidden" />
                     <trix-editor

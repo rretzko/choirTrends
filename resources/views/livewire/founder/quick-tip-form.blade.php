@@ -42,12 +42,10 @@
             <flux:label>{{ __('Introduction (optional)') }}</flux:label>
             <div
                 wire:ignore
-                x-data="{ value: $wire.entangle('introduction') }"
-                x-init="
-                    const editor = $refs.trixIntroduction;
-                    editor.editor.loadHTML(value);
-                    editor.addEventListener('trix-change', () => { value = editor.value; });
-                "
+                x-data="{ value: $wire.entangle('introduction'), loaded: false, load() { const trix = this.$refs.trixIntroduction; if (this.loaded || ! trix.editor) { return; } this.loaded = true; trix.editor.loadHTML(this.value ?? ''); } }"
+                x-init="load()"
+                x-on:trix-initialize="load()"
+                x-on:trix-change="value = $event.target.value"
             >
                 <input id="introduction-input" type="hidden" />
                 <trix-editor
@@ -63,12 +61,10 @@
             <flux:label>{{ __('Tip') }}</flux:label>
             <div
                 wire:ignore
-                x-data="{ value: $wire.entangle('tip') }"
-                x-init="
-                    const editor = $refs.trixTip;
-                    editor.editor.loadHTML(value);
-                    editor.addEventListener('trix-change', () => { value = editor.value; });
-                "
+                x-data="{ value: $wire.entangle('tip'), loaded: false, load() { const trix = this.$refs.trixTip; if (this.loaded || ! trix.editor) { return; } this.loaded = true; trix.editor.loadHTML(this.value ?? ''); } }"
+                x-init="load()"
+                x-on:trix-initialize="load()"
+                x-on:trix-change="value = $event.target.value"
             >
                 <input id="tip-input" type="hidden" />
                 <trix-editor
