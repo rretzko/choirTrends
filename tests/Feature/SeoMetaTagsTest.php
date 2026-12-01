@@ -118,3 +118,13 @@ test('login page has seo meta tags', function () {
     $response->assertSee('<meta property="og:title"', false);
     $response->assertSee('<link rel="canonical"', false);
 });
+
+test('pages using the shared head include the ahrefs analytics script', function (string $url) {
+    $response = $this->get($url);
+
+    $response->assertSuccessful();
+    $response->assertSee('<script src="https://analytics.ahrefs.com/analytics.js" data-key="uAm5IbDLXJEatJdKbPfutA" async></script>', false);
+})->with([
+    'welcome' => '/',
+    'login' => '/login',
+]);

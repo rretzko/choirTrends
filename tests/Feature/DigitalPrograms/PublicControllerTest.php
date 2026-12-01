@@ -31,6 +31,14 @@ test('authenticated user can access a published program', function () {
         ->assertOk();
 });
 
+test('published program includes the ahrefs analytics script', function () {
+    $dp = DigitalProgram::factory()->published()->create();
+
+    $this->get(route('program.public', $dp->slug))
+        ->assertOk()
+        ->assertSee('<script src="https://analytics.ahrefs.com/analytics.js" data-key="uAm5IbDLXJEatJdKbPfutA" async></script>', false);
+});
+
 test('unpublished program returns 404', function () {
     $dp = DigitalProgram::factory()->create(['is_published' => false]);
 
