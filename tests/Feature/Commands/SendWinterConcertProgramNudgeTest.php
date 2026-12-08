@@ -121,6 +121,11 @@ test('email renders the report, community, and data value messages', function ()
     $mailable->assertSeeInHtml('accurate');
     $mailable->assertSeeInHtml('timely');
     $mailable->assertSeeInHtml('Winter Concert Program');
+    $mailable->assertSeeInHtml('Your winter program belongs in that picture!');
+    $mailable->assertSeeInHtml('uploaded before January 12th');
+    $mailable->assertDontSeeInHtml('have it yet');
+    $mailable->assertSeeInHtml('upload your program as soon as it');
+    $mailable->assertSeeInHtml('edit it afterward');
 });
 
 test('preview mode sends to the founder even when the founder has a winter program', function () {

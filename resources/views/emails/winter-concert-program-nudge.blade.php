@@ -11,21 +11,21 @@
 
     <p>I hope your winter concerts have gone, or are going, beautifully.</p>
 
-    <p>In January, ChoirTrends will publish the <strong>State of Choral Singing</strong> report. It shows what choirs actually performed this fall and winter: the pieces, the composers and arrangers, and the trends that show up in real concert programs. Your winter program belongs in that picture, and I don't have it yet.</p>
+    <p>In January, ChoirTrends will publish the <strong>State of Choral Singing</strong> report. It shows what choirs actually performed this fall and winter: the pieces, the composers and arrangers, and the trends that show up in real concert programs. Your winter program belongs in that picture!</p>
 
     <p>Want to see what that looks like? Here's last year's report: <a href="https://choirtrends.com/reports/2025-26" style="color: #0d9488;">2025–26 Choral Programming Report</a>.</p>
 
     <p><strong>Why your program matters</strong></p>
 
     <ul style="padding-left: 20px;">
-        <li><strong>It's counted in January's report.</strong> Every winter program uploaded before the report is built becomes part of the national picture. Schools and directors are never named; programs are counted only in aggregate.</li>
+        <li><strong>It's counted in January's report.</strong> Every winter program uploaded before January 12th becomes part of the national picture. Schools and directors are never named; programs are counted only in aggregate.</li>
         <li><strong>It's a gift to your colleagues.</strong> Directors come to ChoirTrends to find repertoire and see what their peers are programming. Your choices help another director plan their next concert, just as theirs help you.</li>
         <li><strong>It's the "price" of a resource worth using.</strong> ChoirTrends is only as valuable as its data is <em>relevant</em> (what real choirs are singing now, not what a catalog hopes they'll sing), <em>accurate</em> (built from actual printed programs, not guesses), and <em>timely</em> (this season's music reported this season). A few minutes from each director, each season, is what keeps it that way.</li>
     </ul>
 
     <p><strong>Here's how to add your program:</strong></p>
 
-    <p>Log in at <a href="https://choirtrends.com" style="color: #0d9488;">choirtrends.com</a>, then click <strong>Add Program</strong> in the sidebar. Upload a photo (JPG or PNG) or a PDF of your concert program, and ChoirTrends extracts the details automatically. (Your student rosters are never included.) If your winter concert is still on the calendar, upload it as soon as it's done.</p>
+    <p>Log in at <a href="https://choirtrends.com" style="color: #0d9488;">choirtrends.com</a>, then click <strong>Add Program</strong> in the sidebar. Upload a photo (JPG or PNG) or a PDF of your concert program, and ChoirTrends extracts the details automatically. (Your student rosters are never included.) Your concert doesn't have to happen first: upload your program as soon as it's ready, and if anything changes, you can edit it afterward by clicking the pencil icon on the <strong>Programs</strong> page.</p>
 
     <p>If the upload gives you any trouble:</p>
 
