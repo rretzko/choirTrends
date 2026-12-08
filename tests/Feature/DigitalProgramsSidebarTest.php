@@ -15,6 +15,8 @@ test('every director sees the digital programs links in the sidebar', function (
         ->get(route('dashboard'))
         ->assertSuccessful()
         ->assertSee(route('digital-programs.create.guided'))
+        ->assertSee('Create Digital Program')
+        ->assertDontSee('Create Program<')
         ->assertSee(route('digital-programs.index'))
         ->assertDontSee(route('founder.createProgram'));
 });
@@ -26,6 +28,7 @@ test('founder sees the founder create program link in the sidebar', function () 
         ->get(route('dashboard'))
         ->assertSuccessful()
         ->assertSee(route('founder.createProgram'))
+        ->assertSee('Create Digital Program')
         ->assertSee(route('digital-programs.index'));
 });
 
@@ -45,4 +48,13 @@ test('any director can open the digital programs pages', function () {
 
     $this->actingAs($director)->get(route('digital-programs.index'))->assertSuccessful();
     $this->actingAs($director)->get(route('digital-programs.create.guided'))->assertSuccessful();
+});
+
+test('sidebar lists digital programs before create digital program', function () {
+    $director = User::factory()->withoutTwoFactor()->create();
+
+    $this->actingAs($director)
+        ->get(route('dashboard'))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['Digital Programs', 'Create Digital Program']);
 });

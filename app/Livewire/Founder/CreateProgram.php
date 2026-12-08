@@ -23,6 +23,6 @@ class CreateProgram extends Component
 
         return view('livewire.founder.create-program', [
             'recentDigitalPrograms' => $recentDigitalPrograms,
-        ])->layout('components.layouts.app', ['title' => __('Create Program')]);
+        ])->layout('components.layouts.app', ['title' => __('Create Digital Program')]);
     }
 }

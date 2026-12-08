@@ -283,7 +283,7 @@ class GuidedWizard extends Component
 
     public function saveDraft(): void
     {
-        session()->flash('success', 'Draft saved. You can publish it later from Create Program.');
+        session()->flash('success', 'Draft saved. You can publish it later from Digital Programs.');
         $this->redirectRoute('digital-programs.index');
     }
 

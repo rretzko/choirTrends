@@ -71,6 +71,11 @@ class UserGuideSeeder extends Seeder
                 'body' => $this->songTitles(),
             ],
             [
+                'title' => 'Digital Programs',
+                'slug' => 'digital-programs',
+                'body' => $this->digitalPrograms(),
+            ],
+            [
                 'title' => 'Feedback',
                 'slug' => 'feedback',
                 'body' => $this->feedback(),
@@ -91,6 +96,113 @@ class UserGuideSeeder extends Seeder
                 'body' => $this->pageConventions(),
             ],
         ];
+    }
+
+    /**
+     * The body of a single guide section, for data migrations that add one section to an existing guide.
+     */
+    public function bodyFor(string $slug): string
+    {
+        return collect($this->sections())->firstWhere('slug', $slug)['body'];
+    }
+
+    private function digitalPrograms(): string
+    {
+        return <<<'HTML'
+<h3>Digital Concert Programs</h3>
+<p>A digital program is a mobile-friendly concert program your audience opens on their phones. Each one gets its own web address and QR code, and you can print a booklet version from the same content. Click <strong>"Digital Programs"</strong> in the sidebar to see and manage yours.</p>
+
+<h4>What Your Audience Sees</h4>
+
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#127926;</span>
+    <div><p><strong>Ensembles and repertoire</strong> &mdash; Every ensemble and the songs it performs, with composers and arrangers, plus an intermission banner where you want one.</p></div>
+</div>
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#128221;</span>
+    <div><p><strong>Your words</strong> &mdash; An optional director's note, program notes (soloists, accompanists, guest conductors), and acknowledgments for sponsors, boosters, and patrons.</p></div>
+</div>
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#127891;</span>
+    <div><p><strong>Student rosters</strong> &mdash; Optional lists of singers for each ensemble, with honor designations such as Section Leader or All-State. You can type names in or import them from a CSV template.</p></div>
+</div>
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#127908;</span>
+    <div><p><strong>Lyrics and videos</strong> &mdash; Turn on "Show lyrics" for any song whose lyrics you have the right to display. YouTube links you have made Public on the program also appear.</p></div>
+</div>
+
+<h4>Creating a Digital Program</h4>
+
+<div class="guide-step">
+    <span class="guide-step-number">1</span>
+    <div><p>Click <strong>"Create Digital Program"</strong> in the sidebar. This opens the <strong>Guided Wizard</strong>, which walks you through one step at a time.</p></div>
+</div>
+<div class="guide-step">
+    <span class="guide-step-number">2</span>
+    <div><p>Start from a program you have already uploaded to ChoirTrends, or enter the event details for a new one.</p></div>
+</div>
+<div class="guide-step">
+    <span class="guide-step-number">3</span>
+    <div><p>Add ensembles and songs, then any roster, notes, and acknowledgments you want to include. Every content section is optional.</p></div>
+</div>
+<div class="guide-step">
+    <span class="guide-step-number">4</span>
+    <div><p>Pick a theme and a print orientation (portrait or landscape).</p></div>
+</div>
+<div class="guide-step">
+    <span class="guide-step-number">5</span>
+    <div><p>Click <strong>"Save as Draft"</strong> to keep working later, or <strong>"Save &amp; Publish"</strong> to make the program public.</p></div>
+</div>
+
+<div class="guide-tip guide-tip-success">
+    <span class="guide-tip-icon">&#9889;</span>
+    <p><strong>Prefer one page?</strong> On the Digital Programs page, open the <strong>"Create Digital Program"</strong> menu and choose <strong>"Power User Form"</strong> to fill in everything on a single screen.</p>
+</div>
+
+<h4>Sharing Your Program</h4>
+<p>Once a program is published, the Digital Programs page gives you everything you need to share it:</p>
+
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#128279;</span>
+    <div><p><strong>Web address</strong> &mdash; Copy the link to send to families or post on your school's website.</p></div>
+</div>
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#128241;</span>
+    <div><p><strong>QR code</strong> &mdash; Click <strong>"Edit"</strong> on the program, then <strong>"Large QR Code"</strong> for a version sized for lobby signs, slides, or a printed insert.</p></div>
+</div>
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#128424;</span>
+    <div><p><strong>Print and Booklet</strong> &mdash; Click <strong>"Print"</strong> for a printer-friendly page, or <strong>"Booklet"</strong> for a booklet layout.</p></div>
+</div>
+
+<p>To take a program down, click <strong>"Unpublish"</strong>. The web address stops working until you publish it again.</p>
+
+<h4>Let a Student Help: Assistant Logins</h4>
+<p>Entering rosters and repertoire takes time. You can give a student, parent volunteer, or colleague their own login to do that work for you.</p>
+
+<div class="guide-step">
+    <span class="guide-step-number">1</span>
+    <div><p>On the Digital Programs page, find <strong>"Assistant Access"</strong> and click <strong>"Create Assistant Login"</strong>.</p></div>
+</div>
+<div class="guide-step">
+    <span class="guide-step-number">2</span>
+    <div><p>ChoirTrends shows a login email and password. Use the copy buttons to give them to your assistant. <strong>Save the password right away</strong>: it is shown only once.</p></div>
+</div>
+<div class="guide-step">
+    <span class="guide-step-number">3</span>
+    <div><p>Your assistant signs in at choirtrends.com with those details and goes straight to your Digital Programs.</p></div>
+</div>
+
+<div class="guide-tip guide-tip-success">
+    <span class="guide-tip-icon">&#128274;</span>
+    <p><strong>You stay in control:</strong> Assistants can create and edit your digital programs and save them as drafts, but only you can publish, unpublish, or delete a program. Assistants cannot see the rest of ChoirTrends or your account settings.</p>
+</div>
+
+<p>Lost the password? Click <strong>"Reset Password"</strong> to create a new one; the old one stops working immediately. When the work is done, click <strong>"Remove Access"</strong> to delete the assistant login.</p>
+
+<h4>Privacy</h4>
+<p>Digital programs are public once published, so ChoirTrends asks you to confirm two things along the way: that you will enter only student names (no ID numbers, contact details, addresses, or birth dates), and that you have the right to display any lyrics you turn on.</p>
+HTML;
     }
 
     private function quickStart(): string
