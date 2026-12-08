@@ -178,22 +178,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $founderEmail && $this->email === $founderEmail;
     }
 
-    /** Temporary: gates Digital Programs beta access by email list (DIGITAL_PROGRAMS_EMAILS). */
-    public function canAccessDigitalPrograms(): bool
-    {
-        if ($this->isAssistant()) {
-            return $this->parent?->canAccessDigitalPrograms() ?? false;
-        }
-
-        if ($this->isFounder()) {
-            return true;
-        }
-
-        $allowed = config('app.digital_programs_emails', []);
-
-        return ! empty($allowed) && in_array($this->email, $allowed, true);
-    }
-
     public function isAssistant(): bool
     {
         return $this->role === UserRole::Assistant;
