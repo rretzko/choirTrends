@@ -122,3 +122,14 @@ test('email renders the report, community, and data value messages', function ()
     $mailable->assertSeeInHtml('timely');
     $mailable->assertSeeInHtml('Winter Concert Program');
 });
+
+test('preview mode sends to the founder even when the founder has a winter program', function () {
+    $founder = User::factory()->withoutTwoFactor()->create(['email' => 'founder@example.com']);
+    Program::factory()->create(['user_id' => $founder->id, 'event_date' => '2026-12-06']);
+
+    $this->artisan('programs:nudge-winter', ['--preview' => true])
+        ->assertSuccessful()
+        ->expectsOutputToContain('queued: 1');
+
+    Mail::assertQueued(WinterConcertProgramNudge::class, fn (WinterConcertProgramNudge $mail) => $mail->hasTo($founder->email));
+});

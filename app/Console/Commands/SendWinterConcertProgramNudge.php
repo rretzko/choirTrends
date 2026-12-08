@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 class SendWinterConcertProgramNudge extends Command
 {
     protected $signature = 'programs:nudge-winter
-        {--preview : Send only to the founder for preview}
+        {--preview : Send only to the founder for preview, even if the founder already has a winter program}
         {--dry-run : Show recipient count without sending}';
 
     protected $description = 'Email verified directors who have no winter concert program (September–January event date) for the current school year';
@@ -27,19 +27,16 @@ class SendWinterConcertProgramNudge extends Command
         $winterStart = Carbon::create($schoolYearStartYear, 9, 1)->startOfDay();
         $springStart = Carbon::create($schoolYearStartYear + 1, 2, 1)->startOfDay();
 
-        $query = User::query()
-            ->whereNotNull('email_verified_at')
-            ->where('role', UserRole::Director)
-            ->whereDoesntHave('programs', function ($q) use ($winterStart, $springStart): void {
-                $q->where('event_date', '>=', $winterStart->toDateString())
-                    ->where('event_date', '<', $springStart->toDateString());
-            });
-
-        if ($this->option('preview')) {
-            $query->where('email', config('app.founder'));
-        }
-
-        $users = $query->get();
+        $users = $this->option('preview')
+            ? User::query()->where('email', config('app.founder'))->get()
+            : User::query()
+                ->whereNotNull('email_verified_at')
+                ->where('role', UserRole::Director)
+                ->whereDoesntHave('programs', function ($q) use ($winterStart, $springStart): void {
+                    $q->where('event_date', '>=', $winterStart->toDateString())
+                        ->where('event_date', '<', $springStart->toDateString());
+                })
+                ->get();
 
         if ($this->option('dry-run')) {
             $this->info("Dry run: would send to {$users->count()} director(s) with no winter program between {$winterStart->toDateString()} and {$springStart->subDay()->toDateString()}.");
