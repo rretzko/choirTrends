@@ -8,7 +8,7 @@
                 <flux:callout icon="light-bulb" color="sky">
                     <flux:callout.heading>{{ __('Understanding ensembles') }}</flux:callout.heading>
                     <flux:callout.text>
-                        {{ __('Ensembles are grouped by school. For ensembles you own, you can change the voice type (SATB, Soprano/Alto, Tenor/Bass) and mark whether it primarily performs a cappella literature. Use the pencil icon to edit an ensemble\'s name. Toggle My/All to see community data.') }}
+                        {{ __('Ensembles are grouped by school. For ensembles you own, you can change the voice type (SATB, SAB, Soprano/Alto, Tenor/Bass) and mark whether it primarily performs a cappella literature. Use the pencil icon to edit an ensemble\'s name. Toggle My/All to see community data.') }}
                     </flux:callout.text>
                     <x-slot name="controls">
                         <flux:button icon="x-mark" variant="ghost" x-on:click="dismissed = true; localStorage.setItem('ensemblesOrientationDismissed', 'true')" />

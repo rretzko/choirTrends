@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EnsembleType;
 use App\Livewire\DigitalPrograms\PowerUserForm;
 use App\Models\DigitalProgram;
 use App\Models\DigitalProgramSongSetting;
@@ -552,4 +553,26 @@ test('processSongsCsv matches existing school ensemble by name', function () {
 
     $wizardEnsembles = $component->get('wizardEnsembles');
     expect($wizardEnsembles[0]['id'])->toBe($ensemble->id);
+});
+
+test('power user form offers SAB and creates a SAB ensemble immediately', function () {
+    $user = User::factory()->create();
+    $school = School::factory()->create();
+    $program = Program::factory()->for($user)->for($school)->create();
+
+    $this->actingAs($user);
+
+    Livewire::test(PowerUserForm::class)
+        ->set('startChoice', 'existing')
+        ->set('selectedProgramId', $program->id)
+        ->call('loadProgram')
+        ->set('showNewEnsembleForm', true)
+        ->assertSeeHtml('<option value="Sab">')
+        ->set('newEnsembleName', 'Mixed Chorus')
+        ->set('newEnsembleType', 'Sab')
+        ->call('createWizardEnsemble')
+        ->assertSet('wizardEnsembles.0.type', 'Sab');
+
+    expect(Ensemble::where('ensemble_name', 'Mixed Chorus')->where('school_id', $school->id)->value('type'))
+        ->toBe(EnsembleType::Sab);
 });

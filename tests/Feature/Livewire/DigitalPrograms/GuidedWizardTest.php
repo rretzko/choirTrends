@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EnsembleType;
 use App\Livewire\DigitalPrograms\GuidedWizard;
 use App\Models\DigitalProgram;
 use App\Models\Ensemble;
@@ -605,4 +606,29 @@ test('previous step does not go below step 1', function () {
         ->set('step', 1)
         ->call('previousStep')
         ->assertSet('step', 1);
+});
+
+test('step 4 offers SAB and persists a new SAB ensemble', function () {
+    $user = User::factory()->create();
+    $school = School::factory()->create();
+    $program = Program::factory()->for($user)->for($school)->create();
+    $dp = DigitalProgram::factory()->for($user)->create(['program_id' => $program->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(GuidedWizard::class)
+        ->set('step', 4)
+        ->set('digitalProgramId', $dp->id)
+        ->set('resolvedProgramId', $program->id)
+        ->set('showNewEnsembleForm', true)
+        ->assertSeeHtml('<option value="Sab">')
+        ->set('newEnsembleName', 'Mixed Chorus')
+        ->set('newEnsembleType', 'Sab')
+        ->call('createWizardEnsemble')
+        ->assertSet('wizardEnsembles.0.type', 'Sab')
+        ->call('nextStep')
+        ->assertSet('step', 5);
+
+    expect(Ensemble::where('ensemble_name', 'Mixed Chorus')->where('school_id', $school->id)->value('type'))
+        ->toBe(EnsembleType::Sab);
 });

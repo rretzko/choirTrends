@@ -352,3 +352,21 @@ test('linked pivot rows have ensemble_id set to null after removal', function ()
     expect($pivotRow)->not->toBeNull()
         ->and($pivotRow->ensemble_id)->toBeNull();
 });
+
+test('can set ensemble type to SAB via edit form', function () {
+    $user = User::factory()->create();
+    $school = School::factory()->create();
+    $user->schools()->attach($school);
+    $ensemble = Ensemble::factory()->for($school)->create();
+
+    $this->actingAs($user);
+
+    Livewire::test(Edit::class, ['ensemble' => $ensemble])
+        ->assertSeeHtml('<option value="Sab">SAB</option>')
+        ->set('type', EnsembleType::Sab->value)
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('ensembles.index'));
+
+    expect($ensemble->refresh()->type)->toBe(EnsembleType::Sab);
+});

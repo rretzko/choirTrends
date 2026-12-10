@@ -298,3 +298,20 @@ test('ensembles index paginates at 20 per page and a second page shows the remai
         ->call('gotoPage', 2)
         ->assertViewHas('ensembles', fn ($ensembles) => $ensembles->count() === 5);
 });
+
+test('owner sees SAB in the type dropdown and can set it inline', function () {
+    $user = User::factory()->create();
+    $school = School::factory()->create();
+    $user->schools()->attach($school);
+    $ensemble = Ensemble::factory()->for($school)->create(['type' => EnsembleType::Satb]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Index::class)
+        ->set('filter', 'my')
+        ->assertSeeHtml('<option value="Sab"')
+        ->call('updateType', $ensemble->id, EnsembleType::Sab->value)
+        ->assertOk();
+
+    expect($ensemble->refresh()->type)->toBe(EnsembleType::Sab);
+});

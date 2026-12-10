@@ -935,3 +935,22 @@ test('removeTag only removes tags owned by the current user', function () {
     expect(SongTitleTag::find($myTag->id))->toBeNull();
     expect($component->get('ensembles.0.songs.0.tags'))->toHaveCount(1);
 });
+
+test('can update ensemble type to SAB from the program edit page', function () {
+    $user = User::factory()->create();
+    $school = School::factory()->create();
+    $program = Program::factory()->for($user)->for($school)->create();
+
+    $ensemble = Ensemble::factory()->create(['school_id' => $school->id, 'type' => EnsembleType::Unknown]);
+    $song = SongTitle::factory()->create();
+    $program->songTitles()->attach($song->id, ['ensemble_id' => $ensemble->id, 'sort_order' => 1]);
+
+    $this->actingAs($user);
+
+    Livewire::test(Edit::class, ['program' => $program])
+        ->set('ensembles.0.type', EnsembleType::Sab->value)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($ensemble->refresh()->type)->toBe(EnsembleType::Sab);
+});

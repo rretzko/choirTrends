@@ -409,6 +409,7 @@
                                             <select wire:model="newEnsembleType"
                                                 class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100">
                                                 <option value="Satb">{{ __('SATB') }}</option>
+                                                <option value="Sab">{{ __('SAB') }}</option>
                                                 <option value="SopranoAlto">{{ __('Soprano / Alto') }}</option>
                                                 <option value="TenorBass">{{ __('Tenor / Bass') }}</option>
                                                 <option value="Unknown">{{ __('Other') }}</option>
