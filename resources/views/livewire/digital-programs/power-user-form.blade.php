@@ -414,6 +414,7 @@
                                                 <option value="TenorBass">{{ __('Tenor / Bass') }}</option>
                                                 <option value="Unknown">{{ __('Other') }}</option>
                                             </select>
+                                            <flux:error name="newEnsembleType" />
                                         </flux:field>
                                     </div>
                                     <div class="flex gap-2">

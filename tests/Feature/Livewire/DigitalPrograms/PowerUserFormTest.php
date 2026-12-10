@@ -576,3 +576,45 @@ test('power user form offers SAB and creates a SAB ensemble immediately', functi
     expect(Ensemble::where('ensemble_name', 'Mixed Chorus')->where('school_id', $school->id)->value('type'))
         ->toBe(EnsembleType::Sab);
 });
+
+test('power user form rejects an invalid new ensemble type without creating an ensemble', function (string $invalidType) {
+    $user = User::factory()->create();
+    $school = School::factory()->create();
+    $program = Program::factory()->for($user)->for($school)->create();
+
+    $this->actingAs($user);
+
+    Livewire::test(PowerUserForm::class)
+        ->set('startChoice', 'existing')
+        ->set('selectedProgramId', $program->id)
+        ->call('loadProgram')
+        ->set('showNewEnsembleForm', true)
+        ->set('newEnsembleName', 'Mixed Chorus')
+        ->set('newEnsembleType', $invalidType)
+        ->call('createWizardEnsemble')
+        ->assertHasErrors(['newEnsembleType'])
+        ->assertSet('showNewEnsembleForm', true)
+        ->assertSee('Please choose a valid voice part option.');
+
+    expect(Ensemble::where('ensemble_name', 'Mixed Chorus')->exists())->toBeFalse();
+})->with(['empty' => '', 'unknown value' => 'Barbershop', 'label instead of value' => 'SAB']);
+
+test('power user form accepts every ensemble type for a new ensemble', function (EnsembleType $type) {
+    $user = User::factory()->create();
+    $school = School::factory()->create();
+    $program = Program::factory()->for($user)->for($school)->create();
+
+    $this->actingAs($user);
+
+    Livewire::test(PowerUserForm::class)
+        ->set('startChoice', 'existing')
+        ->set('selectedProgramId', $program->id)
+        ->call('loadProgram')
+        ->set('newEnsembleName', 'Mixed Chorus')
+        ->set('newEnsembleType', $type->value)
+        ->call('createWizardEnsemble')
+        ->assertHasNoErrors();
+
+    expect(Ensemble::where('ensemble_name', 'Mixed Chorus')->where('school_id', $school->id)->value('type'))
+        ->toBe($type);
+})->with(EnsembleType::cases());

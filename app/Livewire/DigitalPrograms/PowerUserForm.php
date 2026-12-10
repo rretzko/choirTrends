@@ -398,6 +398,10 @@ class PowerUserForm extends Component
             return;
         }
 
+        if (! $this->hasValidNewEnsembleType()) {
+            return;
+        }
+
         // Persist immediately when a program is loaded so we get a real ID for roster keying.
         $ensembleId = null;
 

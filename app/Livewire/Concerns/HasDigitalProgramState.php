@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Concerns;
 
+use App\Enums\EnsembleType;
 use App\Models\Artist;
 use App\Models\DigitalProgram;
 use App\Models\DigitalProgramHonor;
@@ -170,6 +171,10 @@ trait HasDigitalProgramState
             return;
         }
 
+        if (! $this->hasValidNewEnsembleType()) {
+            return;
+        }
+
         $index = count($this->wizardEnsembles);
         $this->wizardEnsembles[] = [
             'id' => null,
@@ -179,6 +184,20 @@ trait HasDigitalProgramState
         $this->ensembleSongs[$index] = [];
         $this->newEnsembleName = '';
         $this->showNewEnsembleForm = false;
+    }
+
+    /**
+     * Adds a validation error and returns false when the selected voice parts are not a known ensemble type.
+     */
+    protected function hasValidNewEnsembleType(): bool
+    {
+        if (EnsembleType::tryFrom($this->newEnsembleType) === null) {
+            $this->addError('newEnsembleType', 'Please choose a valid voice part option.');
+
+            return false;
+        }
+
+        return true;
     }
 
     // ─── Song mutations (wizard step 5) ───────────────────────────────────────

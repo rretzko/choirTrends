@@ -632,3 +632,44 @@ test('step 4 offers SAB and persists a new SAB ensemble', function () {
     expect(Ensemble::where('ensemble_name', 'Mixed Chorus')->where('school_id', $school->id)->value('type'))
         ->toBe(EnsembleType::Sab);
 });
+
+test('step 4 rejects an invalid new ensemble type', function (string $invalidType) {
+    $user = User::factory()->create();
+    $school = School::factory()->create();
+    $program = Program::factory()->for($user)->for($school)->create();
+    $dp = DigitalProgram::factory()->for($user)->create(['program_id' => $program->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(GuidedWizard::class)
+        ->set('step', 4)
+        ->set('digitalProgramId', $dp->id)
+        ->set('resolvedProgramId', $program->id)
+        ->set('showNewEnsembleForm', true)
+        ->set('newEnsembleName', 'Mixed Chorus')
+        ->set('newEnsembleType', $invalidType)
+        ->call('createWizardEnsemble')
+        ->assertHasErrors(['newEnsembleType'])
+        ->assertSet('wizardEnsembles', [])
+        ->assertSet('newEnsembleName', 'Mixed Chorus')
+        ->assertSet('showNewEnsembleForm', true);
+})->with(['empty' => '', 'unknown value' => 'Barbershop', 'label instead of value' => 'SAB']);
+
+test('step 4 accepts every ensemble type for a new ensemble', function (EnsembleType $type) {
+    $user = User::factory()->create();
+    $school = School::factory()->create();
+    $program = Program::factory()->for($user)->for($school)->create();
+    $dp = DigitalProgram::factory()->for($user)->create(['program_id' => $program->id]);
+
+    $this->actingAs($user);
+
+    Livewire::test(GuidedWizard::class)
+        ->set('step', 4)
+        ->set('digitalProgramId', $dp->id)
+        ->set('resolvedProgramId', $program->id)
+        ->set('newEnsembleName', 'Mixed Chorus')
+        ->set('newEnsembleType', $type->value)
+        ->call('createWizardEnsemble')
+        ->assertHasNoErrors()
+        ->assertSet('wizardEnsembles.0.type', $type->value);
+})->with(EnsembleType::cases());
