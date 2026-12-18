@@ -40,7 +40,7 @@ return [
         'api_version' => env('ANTHROPIC_API_VERSION', '2023-06-01'),
         'model' => env('ANTHROPIC_MODEL', 'claude-haiku-4-5-20251001'),
         'repertoire_search_model' => env('ANTHROPIC_REPERTOIRE_SEARCH_MODEL', 'claude-sonnet-4-6'),
-        'repertoire_search_max_web_searches' => env('ANTHROPIC_REPERTOIRE_SEARCH_MAX_WEB_SEARCHES', 6),
+        'repertoire_search_max_web_searches' => env('ANTHROPIC_REPERTOIRE_SEARCH_MAX_WEB_SEARCHES', 3),
     ],
 
     // Defaults are Cloudflare's published "always passes" test keys — safe for local dev,

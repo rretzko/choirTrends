@@ -92,6 +92,19 @@ test('the request tells claude which voicings school choirs performed', function
     });
 });
 
+test('song research keeps 4 web searches regardless of the repertoire search limit', function (int $repertoireSearchLimit) {
+    config(['services.anthropic.repertoire_search_max_web_searches' => $repertoireSearchLimit]);
+    Http::fake(['api.anthropic.com/*' => Http::response(fakeSongProfileResponse())]);
+
+    app(SongEnrichmentService::class)->enrich(enrichableSong());
+
+    Http::assertSent(fn (Request $request): bool => collect($request['tools'])->firstWhere('name', 'web_search')['max_uses'] === 4);
+})->with([
+    'search cut to 3' => 3,
+    'search at 6' => 6,
+    'search set to 1' => 1,
+]);
+
 test('nothing is recorded when the piece cannot be identified', function () {
     Http::fake(['api.anthropic.com/*' => Http::response(fakeSongProfileResponse([
         'piece_identified' => false,

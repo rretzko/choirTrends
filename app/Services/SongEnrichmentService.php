@@ -30,6 +30,12 @@ class SongEnrichmentService
     private const MAX_TAGS = 8;
 
     /**
+     * Fixed rather than read from the repertoire search's setting: the search was cut to 3
+     * searches for speed, but this background research feeds public pages and isn't waited on.
+     */
+    private const MAX_WEB_SEARCHES = 4;
+
+    /**
      * Tags too generic to help a director filter; dropped even if the model returns them.
      */
     private const GENERIC_TAGS = ['concert', 'choral', 'choir', 'festival', 'high school', 'school', 'contemporary', 'music', 'repertoire', 'performance'];
@@ -40,14 +46,11 @@ class SongEnrichmentService
 
     private string $model;
 
-    private int $maxWebSearches;
-
     public function __construct(private CatalogEnrichmentService $catalog)
     {
         $this->apiKey = (string) config('services.anthropic.api_key');
         $this->apiVersion = (string) config('services.anthropic.api_version');
         $this->model = (string) config('services.anthropic.repertoire_search_model');
-        $this->maxWebSearches = min(4, (int) config('services.anthropic.repertoire_search_max_web_searches'));
     }
 
     /**
@@ -277,7 +280,7 @@ PROMPT;
             [
                 'type' => 'web_search_20250305',
                 'name' => 'web_search',
-                'max_uses' => $this->maxWebSearches,
+                'max_uses' => self::MAX_WEB_SEARCHES,
             ],
             [
                 'name' => 'submit_song_profile',

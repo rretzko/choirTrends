@@ -259,6 +259,23 @@ test('guestQueriesFrom scope counts only unauthenticated queries from a given ip
     expect(RepertoireQuery::guestQueriesFrom('203.0.113.10')->count())->toBe(3);
 });
 
+test('limits web searches to the configured number', function (int $limit) {
+    config(['services.anthropic.repertoire_search_max_web_searches' => $limit]);
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.40');
+
+    Http::assertSent(fn (Request $request): bool => collect($request['tools'])->firstWhere('name', 'web_search')['max_uses'] === $limit);
+})->with([3, 6]);
+
+test('defaults to 3 web searches when no limit is set in the environment', function () {
+    $services = require base_path('config/services.php');
+
+    expect($services['anthropic']['repertoire_search_max_web_searches'])->toBe(3);
+})->skip(fn (): bool => env('ANTHROPIC_REPERTOIRE_SEARCH_MAX_WEB_SEARCHES') !== null, 'limit is set in this environment');
+
 test('does not ask the model for a song description, which the search never shows', function () {
     Http::fake([
         'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
