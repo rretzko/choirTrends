@@ -26,13 +26,17 @@ class CatalogEnrichmentService
      * Exceptions are allowed to propagate — this runs inside its own queued job
      * (EnrichCatalogFromRepertoireSearch), which is responsible for retry/failure
      * handling in isolation from the user-facing search.
+     *
+     * @return list<int> the catalog ids of every song the results resolved to
      */
-    public function enrich(RepertoireQuery $repertoireQuery): void
+    public function enrich(RepertoireQuery $repertoireQuery): array
     {
         /** @var list<array<string, mixed>> $results */
         $results = $repertoireQuery->response['results'] ?? [];
 
-        DB::transaction(function () use ($results, $repertoireQuery): void {
+        $songTitleIds = [];
+
+        DB::transaction(function () use ($results, $repertoireQuery, &$songTitleIds): void {
             $artistNameParser = new ArtistNameParser;
 
             foreach ($results as $result) {
@@ -42,6 +46,8 @@ class CatalogEnrichmentService
                     continue;
                 }
 
+                $songTitleIds[] = $songTitle->id;
+
                 $modelVersion = config('services.anthropic.repertoire_search_model');
 
                 $this->recordDifficultyObservations($songTitle, $result, $repertoireQuery->id, $modelVersion);
@@ -49,6 +55,8 @@ class CatalogEnrichmentService
                 $this->recordDescription($songTitle, $result, $repertoireQuery->id, $modelVersion);
             }
         });
+
+        return array_values(array_unique($songTitleIds));
     }
 
     /**

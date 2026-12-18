@@ -18,7 +18,7 @@ trait CallsAnthropicApi
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function postToAnthropic(array $payload, string $failureContext = 'Anthropic API request failed'): array
+    private function postToAnthropic(array $payload, string $failureContext = 'Anthropic API request failed', int $timeoutSeconds = 90): array
     {
         $maxRetries = 2;
         $baseDelay = 2; // seconds
@@ -29,7 +29,7 @@ trait CallsAnthropicApi
                 'x-api-key' => $this->apiKey,
                 'anthropic-version' => $this->apiVersion,
                 'content-type' => 'application/json',
-            ])->timeout(90)->post('https://api.anthropic.com/v1/messages', array_filter($payload, fn ($value) => $value !== null));
+            ])->timeout($timeoutSeconds)->post('https://api.anthropic.com/v1/messages', array_filter($payload, fn ($value) => $value !== null));
 
             if ($response->successful()) {
                 return $response->json();

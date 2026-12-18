@@ -28,7 +28,11 @@ class EnrichCatalogFromRepertoireSearch implements ShouldQueue
             return;
         }
 
-        $service->enrich($repertoireQuery);
+        $songTitleIds = $service->enrich($repertoireQuery);
+
+        if ($songTitleIds !== []) {
+            DescribeSongsFromRepertoireSearch::dispatch($songTitleIds, $repertoireQuery->id);
+        }
     }
 
     public function failed(?\Throwable $exception): void

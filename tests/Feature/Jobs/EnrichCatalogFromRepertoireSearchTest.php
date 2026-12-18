@@ -3,8 +3,12 @@
 declare(strict_types=1);
 
 use App\Enums\RepertoireQuerySource;
+use App\Jobs\DescribeSongsFromRepertoireSearch;
 use App\Jobs\EnrichCatalogFromRepertoireSearch;
 use App\Jobs\ProcessRepertoireSearch;
+use App\Models\RepertoireQuery;
+use App\Models\SongTitle;
+use App\Services\CatalogEnrichmentService;
 use App\Services\RepertoireSearchService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -94,4 +98,36 @@ test('a failure in the enrichment job does not affect the repertoire_search cach
     (new EnrichCatalogFromRepertoireSearch(999999))->failed(new Exception('boom'));
 
     expect(Cache::get("repertoire_search_{$requestId}")['status'])->toBe('completed');
+});
+
+test('dispatches DescribeSongsFromRepertoireSearch with the song ids the results resolved to', function () {
+    Queue::fake([DescribeSongsFromRepertoireSearch::class]);
+    $existing = SongTitle::factory()->create();
+    $repertoireQuery = RepertoireQuery::factory()->create([
+        'response' => ['query_interpretation' => [], 'results' => [
+            ['song_title' => $existing->song_title, 'composer' => null, 'arranger' => null, 'matched_song_title_id' => $existing->id, 'difficulty_by_part' => [], 'tags' => []],
+            ['song_title' => 'A Newly Found Piece', 'composer' => null, 'arranger' => null, 'matched_song_title_id' => null, 'difficulty_by_part' => [], 'tags' => []],
+        ]],
+    ]);
+
+    (new EnrichCatalogFromRepertoireSearch($repertoireQuery->id))->handle(app(CatalogEnrichmentService::class));
+
+    $newSong = SongTitle::where('song_title', 'A Newly Found Piece')->sole();
+
+    Queue::assertPushed(
+        DescribeSongsFromRepertoireSearch::class,
+        fn (DescribeSongsFromRepertoireSearch $job) => $job->songTitleIds === [$existing->id, $newSong->id]
+            && $job->repertoireQueryId === $repertoireQuery->id
+    );
+});
+
+test('does not dispatch DescribeSongsFromRepertoireSearch when the search returned no results', function () {
+    Queue::fake([DescribeSongsFromRepertoireSearch::class]);
+    $repertoireQuery = RepertoireQuery::factory()->create([
+        'response' => ['query_interpretation' => [], 'results' => []],
+    ]);
+
+    (new EnrichCatalogFromRepertoireSearch($repertoireQuery->id))->handle(app(CatalogEnrichmentService::class));
+
+    Queue::assertNotPushed(DescribeSongsFromRepertoireSearch::class);
 });

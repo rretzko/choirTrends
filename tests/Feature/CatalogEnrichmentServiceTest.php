@@ -157,3 +157,17 @@ test('resolves the existing SongTitle by matched_song_title_id instead of creati
     expect(SongTitle::count())->toBe(1)
         ->and(SongTitleDifficultyObservation::where('song_title_id', $songTitle->id)->count())->toBe(2);
 });
+
+test('returns the unique catalog ids of every song the results resolved to', function () {
+    $existing = SongTitle::factory()->create();
+    $query = makeQueryWithResults([
+        fakeEnrichmentResult(['matched_song_title_id' => $existing->id, 'song_title' => $existing->song_title]),
+        fakeEnrichmentResult(['song_title' => 'Brand New One']),
+        fakeEnrichmentResult(['matched_song_title_id' => $existing->id, 'song_title' => $existing->song_title]),
+        fakeEnrichmentResult(['song_title' => '']),
+    ]);
+
+    $ids = (new CatalogEnrichmentService)->enrich($query);
+
+    expect($ids)->toBe([$existing->id, SongTitle::where('song_title', 'Brand New One')->sole()->id]);
+});

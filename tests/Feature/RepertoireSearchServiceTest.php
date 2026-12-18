@@ -9,6 +9,7 @@ use App\Models\SongTitle;
 use App\Models\SongTitleAssessment;
 use App\Models\User;
 use App\Services\RepertoireSearchService;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -258,7 +259,25 @@ test('guestQueriesFrom scope counts only unauthenticated queries from a given ip
     expect(RepertoireQuery::guestQueriesFrom('203.0.113.10')->count())->toBe(3);
 });
 
-test('defaults description_source to ai when song_description is present but description_source is omitted', function () {
+test('does not ask the model for a song description, which the search never shows', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::SongTitles);
+
+    Http::assertSent(function (Request $request): bool {
+        $submitTool = collect($request['tools'])->firstWhere('name', 'submit_repertoire_results');
+        $itemSchema = $submitTool['input_schema']['properties']['results']['items'];
+
+        return ! array_key_exists('song_description', $itemSchema['properties'])
+            && ! array_key_exists('description_source', $itemSchema['properties'])
+            && ! in_array('song_description', $itemSchema['required'], true)
+            && ! str_contains($request['system'], 'song_description');
+    });
+});
+
+test('strips song_description and description_source if the model returns them anyway', function () {
     Http::fake([
         'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([
             [
@@ -267,26 +286,6 @@ test('defaults description_source to ai when song_description is present but des
                 'difficulty_by_part' => ['soprano' => 'unknown', 'alto' => 'unknown', 'tenor' => 'unknown', 'bass' => 'unknown'],
                 'difficulty_source' => null,
                 'song_description' => 'A lyrical, accessible piece for mixed choir.',
-                'fit_rationale' => 'Fits the request.', 'youtube_url' => null, 'youtube_confidence' => null,
-                'citation_urls' => [], 'tags' => [],
-            ],
-        ]), 200),
-    ]);
-
-    $result = runSearch('Something festive', RepertoireQuerySource::SongTitles);
-
-    expect($result->response['results'][0]['description_source'])->toBe('ai');
-});
-
-test('forces description_source to null when song_description is null', function () {
-    Http::fake([
-        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([
-            [
-                'song_title' => 'Some Piece', 'composer' => null, 'arranger' => null, 'voicing' => 'SATB',
-                'source' => 'web_knowledge', 'matched_song_title_id' => null,
-                'difficulty_by_part' => ['soprano' => 'unknown', 'alto' => 'unknown', 'tenor' => 'unknown', 'bass' => 'unknown'],
-                'difficulty_source' => null,
-                'song_description' => null,
                 'description_source' => 'publisher',
                 'fit_rationale' => 'Fits the request.', 'youtube_url' => null, 'youtube_confidence' => null,
                 'citation_urls' => [], 'tags' => [],
@@ -296,7 +295,54 @@ test('forces description_source to null when song_description is null', function
 
     $result = runSearch('Something festive', RepertoireQuerySource::SongTitles);
 
-    expect($result->response['results'][0]['description_source'])->toBeNull();
+    expect($result->error)->toBeNull()
+        ->and($result->response['results'][0])->not->toHaveKey('song_description')
+        ->and($result->response['results'][0])->not->toHaveKey('description_source');
+});
+
+test('resumes a paused web-search turn by sending the paused content back, then uses the final results', function () {
+    $pausedContent = [
+        ['type' => 'server_tool_use', 'id' => 'srvtoolu_01', 'name' => 'web_search', 'input' => ['query' => 'easy TTBB carols']],
+    ];
+
+    Http::fakeSequence('api.anthropic.com/*')
+        ->push(['stop_reason' => 'pause_turn', 'content' => $pausedContent], 200)
+        ->push(array_merge(fakeSubmitResultsResponse([
+            [
+                'song_title' => 'Some Piece', 'composer' => null, 'arranger' => null, 'voicing' => 'TTBB',
+                'source' => 'web_knowledge', 'matched_song_title_id' => null,
+                'difficulty_by_part' => ['soprano' => 'n/a', 'alto' => 'n/a', 'tenor' => 'easy', 'bass' => 'easy'],
+                'difficulty_source' => 'ai',
+                'fit_rationale' => 'Fits the request.', 'youtube_url' => null, 'youtube_confidence' => null,
+            ],
+        ]), ['stop_reason' => 'tool_use']), 200);
+
+    $result = runSearch('Easy TTBB carols', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.30');
+
+    expect($result->error)->toBeNull()
+        ->and($result->response['results'])->toHaveCount(1);
+
+    Http::assertSentCount(2);
+    Http::assertSent(function (Request $request) use ($pausedContent): bool {
+        $messages = $request['messages'];
+
+        return count($messages) === 2
+            && $messages[1]['role'] === 'assistant'
+            && $messages[1]['content'] === $pausedContent;
+    });
+});
+
+test('records an error instead of looping forever when the API keeps pausing', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(['stop_reason' => 'pause_turn', 'content' => []], 200),
+    ]);
+
+    $result = runSearch('Easy TTBB carols', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.31');
+
+    expect($result->error)->not->toBeNull()
+        ->and($result->response)->toBeNull();
+
+    Http::assertSentCount(4);
 });
 
 test('forces difficulty_source to null when all four parts are unknown or n/a', function () {
