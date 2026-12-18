@@ -556,7 +556,8 @@ test('tells the model to give names only in the composer and arranger fields', f
         $properties = collect($request['tools'])->firstWhere('name', 'submit_repertoire_results')['input_schema']['properties']['results']['items']['properties'];
 
         return str_contains($properties['composer']['description'], "Never a description, a list of options, 'various'")
-            && str_contains($properties['arranger']['description'], 'The one arranger of the specific edition');
+            && str_contains($properties['arranger']['description'], 'The one arranger of the specific edition')
+            && str_contains($properties['song_title']['description'], 'Not a collection, suite or set');
     });
 });
 

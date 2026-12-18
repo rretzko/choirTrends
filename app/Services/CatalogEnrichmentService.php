@@ -18,6 +18,8 @@ use Illuminate\Support\Str;
 
 class CatalogEnrichmentService
 {
+    public function __construct(private AiSongTitleChecker $songTitleChecker = new AiSongTitleChecker) {}
+
     /**
      * Turn a completed repertoire search's results into lasting catalog data:
      * new songs Claude found that aren't in ChoirTrends yet, and attributed
@@ -74,6 +76,10 @@ class CatalogEnrichmentService
             if ($songTitle !== null) {
                 return $songTitle;
             }
+        }
+
+        if (! $this->songTitleChecker->isSinglePiece($result['song_title'])) {
+            return null;
         }
 
         $composerId = null;

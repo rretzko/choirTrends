@@ -257,7 +257,10 @@ class RepertoireSearchService
                                     'fit_rationale', 'youtube_url', 'youtube_confidence',
                                 ],
                                 'properties' => [
-                                    'song_title' => ['type' => 'string'],
+                                    'song_title' => [
+                                        'type' => 'string',
+                                        'description' => "The published title of one piece (e.g. 'Sure on This Shining Night'), with a translation in parentheses only if the publisher prints one. Not a collection, suite or set — recommend a specific piece from it — and never alternatives, notes, voicing, or 'for choir'.",
+                                    ],
                                     'composer' => [
                                         'type' => ['string', 'null'],
                                         'description' => "The composer's name only, as printed on the score (e.g. 'Moses Hogan'). For a folk or traditional melody use 'Traditional', optionally with its origin (e.g. 'Traditional Appalachian'). Never a description, a list of options, 'various', notes in parentheses, or the arranger. Null if unknown.",

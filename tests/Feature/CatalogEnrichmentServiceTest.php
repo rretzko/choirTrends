@@ -171,3 +171,42 @@ test('returns the unique catalog ids of every song the results resolved to', fun
 
     expect($ids)->toBe([$existing->id, SongTitle::where('song_title', 'Brand New One')->sole()->id]);
 });
+
+test('does not add a collection, alternatives or notes to the catalog as a song', function (string $title) {
+    $artistsBefore = Artist::count();
+    $query = makeQueryWithResults([fakeEnrichmentResult(['song_title' => $title, 'composer' => 'Laura Farnell'])]);
+
+    $ids = (new CatalogEnrichmentService)->enrich($query);
+
+    expect($ids)->toBe([])
+        ->and(SongTitle::where('song_title', $title)->exists())->toBeFalse()
+        ->and(Artist::count())->toBe($artistsBefore)
+        ->and(SongTitleDifficultyObservation::count())->toBe(0)
+        ->and(SongTitleTag::count())->toBe(0);
+})->with([
+    'collection' => 'Simply SSA: Four Songs for Treble Chorus',
+    'alternatives' => 'The Last Words of Copernicus / Sacred Harp: Idumea',
+    'notes' => 'Simple Gifts / Appalachian Spring suite settings',
+]);
+
+test('still records observations for a catalog match even if its title looks like a set', function () {
+    $existing = SongTitle::factory()->create(['song_title' => 'Jasmine (Mo Li Hua) for Choir']);
+    $query = makeQueryWithResults([fakeEnrichmentResult(['song_title' => $existing->song_title, 'matched_song_title_id' => $existing->id])]);
+
+    $ids = (new CatalogEnrichmentService)->enrich($query);
+
+    expect($ids)->toBe([$existing->id])
+        ->and(SongTitleDifficultyObservation::where('song_title_id', $existing->id)->count())->toBe(2);
+});
+
+test('adds single pieces alongside skipped ones from the same search', function () {
+    $query = makeQueryWithResults([
+        fakeEnrichmentResult(['song_title' => 'Simply SSA: Four Songs for Treble Chorus']),
+        fakeEnrichmentResult(['song_title' => 'Bogoroditse Devo (Ave Maria)']),
+    ]);
+
+    $ids = (new CatalogEnrichmentService)->enrich($query);
+
+    expect($ids)->toBe([SongTitle::where('song_title', 'Bogoroditse Devo (Ave Maria)')->sole()->id])
+        ->and(SongTitle::where('song_title', 'like', 'Simply SSA%')->exists())->toBeFalse();
+});
