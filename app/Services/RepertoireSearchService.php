@@ -62,7 +62,7 @@ class RepertoireSearchService
 
     private ?string $effort;
 
-    public function __construct()
+    public function __construct(private AiArtistNameCleaner $artistNameCleaner = new AiArtistNameCleaner)
     {
         $this->apiKey = (string) config('services.anthropic.api_key');
         $this->apiVersion = config('services.anthropic.api_version');
@@ -258,8 +258,14 @@ class RepertoireSearchService
                                 ],
                                 'properties' => [
                                     'song_title' => ['type' => 'string'],
-                                    'composer' => ['type' => ['string', 'null']],
-                                    'arranger' => ['type' => ['string', 'null']],
+                                    'composer' => [
+                                        'type' => ['string', 'null'],
+                                        'description' => "The composer's name only, as printed on the score (e.g. 'Moses Hogan'). For a folk or traditional melody use 'Traditional', optionally with its origin (e.g. 'Traditional Appalachian'). Never a description, a list of options, 'various', notes in parentheses, or the arranger. Null if unknown.",
+                                    ],
+                                    'arranger' => [
+                                        'type' => ['string', 'null'],
+                                        'description' => "The one arranger of the specific edition you are recommending (e.g. 'Alice Parker'), name only. Null for an original work or if unknown. Never 'various', a list of alternative arrangements, publisher details, or notes in parentheses.",
+                                    ],
                                     'voicing' => [
                                         'type' => ['string', 'null'],
                                         'description' => 'This specific piece\'s actual voicing, e.g. SATB, SSA, TTBB — not the director\'s query voicing.',
@@ -455,6 +461,11 @@ MESSAGE;
                     $result['youtube_url'] = null;
                     $result['youtube_confidence'] = null;
                 }
+
+                ['composer' => $result['composer'], 'arranger' => $result['arranger']] = $this->artistNameCleaner->clean(
+                    is_string($result['composer'] ?? null) ? $result['composer'] : null,
+                    is_string($result['arranger'] ?? null) ? $result['arranger'] : null,
+                );
 
                 $result['fit_rationale'] = mb_substr((string) $result['fit_rationale'], 0, self::MAX_FIT_RATIONALE_LENGTH);
                 $result['citation_urls'] = array_slice($result['citation_urls'] ?? [], 0, self::MAX_CITATION_URLS);

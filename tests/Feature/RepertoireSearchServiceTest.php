@@ -517,6 +517,49 @@ test('defaults to Sonnet 5.5 at medium effort when the environment sets neither'
     'set in this environment'
 );
 
+test('cleans placeholder and note-filled composer and arranger names before saving', function () {
+    $result = fn (string $title, ?string $composer, ?string $arranger): array => [
+        'song_title' => $title, 'composer' => $composer, 'arranger' => $arranger, 'voicing' => 'SATB',
+        'source' => 'web_knowledge', 'matched_song_title_id' => null,
+        'difficulty_by_part' => ['soprano' => 'easy', 'alto' => 'easy', 'tenor' => 'easy', 'bass' => 'easy'],
+        'difficulty_source' => 'ai',
+        'fit_rationale' => 'Fits the request.', 'youtube_url' => null, 'youtube_confidence' => null,
+    ];
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([
+            $result('Poor Wayfaring Stranger', 'Traditional Appalachian folk hymn', 'Various (e.g., Robert DeCormier, Mack Wilberg, Mark Hayes)'),
+            $result('Shenandoah', 'trad., arr. Jonathan Quilter / various', null),
+            $result('We Shall Overcome', 'Traditional', '(GIA SATB divisi setting)'),
+            $result('Sure on This Shining Night', 'Morten Lauridsen', null),
+        ]), 200),
+    ]);
+
+    $search = runSearch('Appalachian concert', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.95');
+    $names = collect($search->response['results'])->map(fn (array $r): array => [$r['composer'], $r['arranger']])->all();
+
+    expect($names)->toBe([
+        ['Traditional Appalachian folk hymn', null],
+        ['Traditional', 'Jonathan Quilter'],
+        ['Traditional', null],
+        ['Morten Lauridsen', null],
+    ]);
+});
+
+test('tells the model to give names only in the composer and arranger fields', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.96');
+
+    Http::assertSent(function (Request $request): bool {
+        $properties = collect($request['tools'])->firstWhere('name', 'submit_repertoire_results')['input_schema']['properties']['results']['items']['properties'];
+
+        return str_contains($properties['composer']['description'], "Never a description, a list of options, 'various'")
+            && str_contains($properties['arranger']['description'], 'The one arranger of the specific edition');
+    });
+});
+
 test('does not ask the model for a song description, which the search never shows', function () {
     Http::fake([
         'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
