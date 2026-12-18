@@ -50,7 +50,7 @@ class SongEnrichmentService
     {
         $this->apiKey = (string) config('services.anthropic.api_key');
         $this->apiVersion = (string) config('services.anthropic.api_version');
-        $this->model = (string) config('services.anthropic.repertoire_search_model');
+        $this->model = (string) config('services.anthropic.song_research_model');
     }
 
     /**

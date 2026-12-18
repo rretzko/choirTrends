@@ -21,6 +21,14 @@ class RepertoireSearchService
 
     private const MAX_RESULTS = 8;
 
+    private const MAX_INTERPRETATION_NOTES_LENGTH = 200;
+
+    private const MAX_FIT_RATIONALE_LENGTH = 240;
+
+    private const MAX_CITATION_URLS = 3;
+
+    private const MAX_TAGS = 6;
+
     private const ASSESSMENT_CONTEXT = 'general';
 
     /**
@@ -35,6 +43,15 @@ class RepertoireSearchService
      */
     private const MAX_PAUSE_CONTINUATIONS = 3;
 
+    /**
+     * Models that accept Anthropic's server-side refusal fallback: a declined search is re-run
+     * on another model inside the same call instead of failing. Other models reject the
+     * parameter, so it is only sent for these.
+     */
+    private const MODELS_WITH_REFUSAL_FALLBACK = ['claude-sonnet-5-5'];
+
+    private const REFUSAL_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+
     private string $apiKey;
 
     private string $apiVersion;
@@ -43,12 +60,16 @@ class RepertoireSearchService
 
     private int $maxWebSearches;
 
+    private ?string $effort;
+
     public function __construct()
     {
         $this->apiKey = (string) config('services.anthropic.api_key');
         $this->apiVersion = config('services.anthropic.api_version');
         $this->model = config('services.anthropic.repertoire_search_model');
         $this->maxWebSearches = (int) config('services.anthropic.repertoire_search_max_web_searches');
+        $effort = config('services.anthropic.repertoire_search_effort');
+        $this->effort = is_string($effort) && $effort !== '' ? $effort : null;
 
         if (empty($this->apiKey)) {
             throw new \Exception('Anthropic API key is not configured. Please set ANTHROPIC_API_KEY in your .env file.');
@@ -82,8 +103,8 @@ class RepertoireSearchService
 
             $response = $this->requestResults([
                 'model' => $this->model,
-                'max_tokens' => 4096,
-                'temperature' => 0.3,
+                'max_tokens' => 16000,
+                'output_config' => $this->effort !== null ? ['effort' => $this->effort] : null,
                 'tools' => $this->buildTools(),
                 'tool_choice' => ['type' => 'auto'],
                 'system' => $this->buildSystemPrompt(),
@@ -103,7 +124,7 @@ class RepertoireSearchService
             $repertoireQuery->update(['response' => $payload]);
 
             return $repertoireQuery;
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Repertoire search failed', [
                 'query' => $repertoireQuery->query_text,
                 'error' => $e->getMessage(),
@@ -124,12 +145,19 @@ class RepertoireSearchService
      */
     private function requestResults(array $payload): array
     {
-        $response = $this->postToAnthropic($payload, 'Repertoire search failed', self::REQUEST_TIMEOUT_SECONDS);
+        $headers = [];
+
+        if (in_array($this->model, self::MODELS_WITH_REFUSAL_FALLBACK, true)) {
+            $payload['fallbacks'] = 'default';
+            $headers['anthropic-beta'] = self::REFUSAL_FALLBACK_BETA;
+        }
+
+        $response = $this->postToAnthropic($payload, 'Repertoire search failed', self::REQUEST_TIMEOUT_SECONDS, $headers);
         $continuations = 0;
 
         while (($response['stop_reason'] ?? null) === 'pause_turn' && $continuations < self::MAX_PAUSE_CONTINUATIONS) {
             $payload['messages'][] = ['role' => 'assistant', 'content' => $response['content'] ?? []];
-            $response = $this->postToAnthropic($payload, 'Repertoire search failed', self::REQUEST_TIMEOUT_SECONDS);
+            $response = $this->postToAnthropic($payload, 'Repertoire search failed', self::REQUEST_TIMEOUT_SECONDS, $headers);
             $continuations++;
         }
 
@@ -188,8 +216,9 @@ class RepertoireSearchService
             ],
             [
                 'name' => 'submit_repertoire_results',
-                'description' => 'Submit the final ranked repertoire recommendations for the director\'s query. Call this exactly once, after any web searches, as your last action.',
-                'input_schema' => [
+                'description' => 'Submit the final ranked repertoire recommendations (at most '.self::MAX_RESULTS.') for the director\'s query. Call this exactly once, after any web searches, as your last action.',
+                'strict' => true,
+                'input_schema' => $this->toStrictSchema([
                     'type' => 'object',
                     'additionalProperties' => false,
                     'required' => ['query_interpretation', 'results'],
@@ -213,15 +242,12 @@ class RepertoireSearchService
                                 ],
                                 'interpretation_notes' => [
                                     'type' => 'string',
-                                    'maxLength' => 200,
-                                    'description' => 'Plain-language paraphrase of the whole ask — theme, mood, occasion, difficulty, or a mix. Not difficulty-specific.',
+                                    'description' => 'Plain-language paraphrase of the whole ask — theme, mood, occasion, difficulty, or a mix. Not difficulty-specific. At most '.self::MAX_INTERPRETATION_NOTES_LENGTH.' characters.',
                                 ],
                             ],
                         ],
                         'results' => [
                             'type' => 'array',
-                            'minItems' => 0,
-                            'maxItems' => self::MAX_RESULTS,
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
@@ -259,7 +285,10 @@ class RepertoireSearchService
                                         'enum' => ['ai', 'publisher', null],
                                         'description' => "publisher if difficulty_by_part relies on a specific grade/level found published by the piece's publisher or seller (cite it in citation_urls); ai for your own assessment; null only if all four parts are unknown/n-a.",
                                     ],
-                                    'fit_rationale' => ['type' => 'string', 'maxLength' => 240],
+                                    'fit_rationale' => [
+                                        'type' => 'string',
+                                        'description' => 'At most '.self::MAX_FIT_RATIONALE_LENGTH.' characters.',
+                                    ],
                                     'youtube_url' => ['type' => ['string', 'null']],
                                     'youtube_confidence' => [
                                         'type' => ['string', 'null'],
@@ -268,20 +297,60 @@ class RepertoireSearchService
                                     'citation_urls' => [
                                         'type' => 'array',
                                         'items' => ['type' => 'string'],
-                                        'maxItems' => 3,
+                                        'description' => 'At most '.self::MAX_CITATION_URLS.' URLs.',
                                     ],
                                     'tags' => [
                                         'type' => 'array',
                                         'items' => ['type' => 'string'],
-                                        'maxItems' => 6,
+                                        'description' => 'At most '.self::MAX_TAGS.' tags.',
                                     ],
                                 ],
                             ],
                         ],
                     ],
-                ],
+                ]),
             ],
         ];
+    }
+
+    /**
+     * Strict tool mode rejects a nullable type list combined with an enum
+     * (e.g. type: ['string', 'null'] + enum), so rewrite every nullable field as
+     * anyOf [the non-null schema, {type: null}]. Descriptions stay on the outer node.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    private function toStrictSchema(array $schema): array
+    {
+        foreach (['properties'] as $key) {
+            if (isset($schema[$key]) && is_array($schema[$key])) {
+                $schema[$key] = array_map(fn (array $child): array => $this->toStrictSchema($child), $schema[$key]);
+            }
+        }
+
+        if (isset($schema['items']) && is_array($schema['items'])) {
+            $schema['items'] = $this->toStrictSchema($schema['items']);
+        }
+
+        if (! isset($schema['type']) || ! is_array($schema['type']) || ! in_array('null', $schema['type'], true)) {
+            return $schema;
+        }
+
+        $nonNullTypes = array_values(array_diff($schema['type'], ['null']));
+        $valueSchema = ['type' => count($nonNullTypes) === 1 ? $nonNullTypes[0] : $nonNullTypes];
+
+        if (isset($schema['enum'])) {
+            $valueSchema['enum'] = array_values(array_filter($schema['enum'], fn (mixed $value): bool => $value !== null));
+        }
+
+        $strict = ['anyOf' => [$valueSchema, ['type' => 'null']]];
+
+        if (isset($schema['description'])) {
+            $strict['description'] = $schema['description'];
+        }
+
+        return $strict;
     }
 
     private function buildSystemPrompt(): string
@@ -309,10 +378,10 @@ Guidelines:
 - Every difficulty judgment must be something you can defend from either the piece's known
   vocal ranges/tessitura or a source you found — don't guess if you have no basis.
 - Use "unknown" rather than fabricating a difficulty rating.
-- Only spend a web_search call verifying voice-part difficulty when the query concerns
-  difficulty or part balance. For theme/occasion/mood queries, leave difficulty_by_part as
-  "unknown" for all parts unless you already know it confidently — don't burn search budget
-  on a dimension nobody asked about.
+- Always make at least one web_search before submitting. Spend your searches confirming the
+  voicing and per-part difficulty of your top picks, starting with pieces that have no
+  known_assessment. A publisher's or seller's grade (e.g. jwpepper.com, halleonard.com) is the
+  best source; cite it in citation_urls.
 - Only include a youtube_url if you found one via web_search that plausibly matches this
   specific piece and (where relevant) arrangement.
 - fit_rationale should speak directly to what the director asked for, not a generic description
@@ -342,7 +411,7 @@ Context: {$context}
 Candidate songs already in the ChoirTrends catalog (JSON — id/song_title/composer/arranger/performed_count/known_assessment):
 {$candidatesJson}
 
-Search the web as needed, then call submit_repertoire_results with your final answer.
+Search the web (at least once), then call submit_repertoire_results with your final answer.
 MESSAGE;
     }
 
@@ -352,6 +421,10 @@ MESSAGE;
      */
     private function extractResultPayload(array $response): array
     {
+        if (($response['stop_reason'] ?? null) === 'refusal') {
+            throw new \Exception('The AI could not answer this search. Please try rephrasing it.');
+        }
+
         foreach ($response['content'] ?? [] as $block) {
             if (($block['type'] ?? '') === 'tool_use' && ($block['name'] ?? '') === 'submit_repertoire_results') {
                 return $block['input'];
@@ -368,7 +441,10 @@ MESSAGE;
      */
     private function validateAndNormalize(array $payload, Collection $candidateIds): array
     {
-        $payload['results'] = collect($payload['results'] ?? [])
+        $payload['query_interpretation'] = $this->validateInterpretation($payload['query_interpretation'] ?? null);
+
+        $payload['results'] = collect($this->decodeResults($payload['results'] ?? []))
+            ->take(self::MAX_RESULTS)
             ->map(function (array $result) use ($candidateIds) {
                 if ($result['matched_song_title_id'] !== null && ! $candidateIds->contains($result['matched_song_title_id'])) {
                     $result['matched_song_title_id'] = null;
@@ -380,8 +456,9 @@ MESSAGE;
                     $result['youtube_confidence'] = null;
                 }
 
-                $result['citation_urls'] ??= [];
-                $result['tags'] ??= [];
+                $result['fit_rationale'] = mb_substr((string) $result['fit_rationale'], 0, self::MAX_FIT_RATIONALE_LENGTH);
+                $result['citation_urls'] = array_slice($result['citation_urls'] ?? [], 0, self::MAX_CITATION_URLS);
+                $result['tags'] = array_slice($result['tags'] ?? [], 0, self::MAX_TAGS);
 
                 unset($result['song_description'], $result['description_source']);
                 $result['difficulty_source'] = $this->hasRatedPart($result['difficulty_by_part'])
@@ -394,6 +471,55 @@ MESSAGE;
             ->all();
 
         return $payload;
+    }
+
+    /**
+     * Rejects a malformed interpretation (a model once leaked its own tool-call markup into this
+     * field and sent an empty results list), so the director sees "try again" rather than a
+     * silent "no results".
+     *
+     * @return array<string, mixed>
+     */
+    private function validateInterpretation(mixed $interpretation): array
+    {
+        $isValid = is_array($interpretation)
+            && is_string($interpretation['primary_ask'] ?? null)
+            && is_string($interpretation['interpretation_notes'] ?? null)
+            && (($interpretation['voicing'] ?? null) === null || is_string($interpretation['voicing']))
+            && (($interpretation['school_level'] ?? null) === null || is_string($interpretation['school_level']));
+
+        if (! $isValid) {
+            throw new \Exception('The AI returned repertoire results in an unexpected format. Please try your search again.');
+        }
+
+        $interpretation['interpretation_notes'] = mb_substr($interpretation['interpretation_notes'], 0, self::MAX_INTERPRETATION_NOTES_LENGTH);
+
+        return $interpretation;
+    }
+
+    /**
+     * Some models occasionally send the results list as a JSON-encoded string instead of
+     * an array; decode that, and reject anything that still isn't a list of result objects.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function decodeResults(mixed $results): array
+    {
+        if (is_string($results)) {
+            $results = json_decode($results, true);
+        }
+
+        if (! is_array($results) || ! array_is_list($results)) {
+            throw new \Exception('The AI returned repertoire results in an unexpected format. Please try your search again.');
+        }
+
+        foreach ($results as $result) {
+            if (! is_array($result)) {
+                throw new \Exception('The AI returned repertoire results in an unexpected format. Please try your search again.');
+            }
+        }
+
+        return $results;
     }
 
     /**

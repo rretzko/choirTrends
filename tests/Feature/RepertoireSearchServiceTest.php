@@ -276,6 +276,247 @@ test('defaults to 3 web searches when no limit is set in the environment', funct
     expect($services['anthropic']['repertoire_search_max_web_searches'])->toBe(3);
 })->skip(fn (): bool => env('ANTHROPIC_REPERTOIRE_SEARCH_MAX_WEB_SEARCHES') !== null, 'limit is set in this environment');
 
+test('sends no sampling parameters and leaves room for thinking, as Claude 5 models require', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.50');
+
+    Http::assertSent(fn (Request $request): bool => ! array_key_exists('temperature', $request->data())
+        && ! array_key_exists('top_p', $request->data())
+        && $request['max_tokens'] === 16000);
+});
+
+test('sends the configured effort level', function () {
+    config([
+        'services.anthropic.repertoire_search_model' => 'claude-haiku-5-5',
+        'services.anthropic.repertoire_search_effort' => 'low',
+    ]);
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.51');
+
+    Http::assertSent(fn (Request $request): bool => $request['model'] === 'claude-haiku-5-5'
+        && $request['output_config'] === ['effort' => 'low']);
+});
+
+test('omits output_config when no effort level is configured', function (?string $effort) {
+    config(['services.anthropic.repertoire_search_effort' => $effort]);
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.52');
+
+    Http::assertSent(fn (Request $request): bool => ! array_key_exists('output_config', $request->data()));
+})->with(['unset' => null, 'empty' => '']);
+
+test('finds the results tool after thinking blocks at the start of the response', function () {
+    $response = fakeSubmitResultsResponse([]);
+    array_unshift($response['content'], ['type' => 'thinking', 'thinking' => '', 'signature' => 'sig']);
+    Http::fake(['api.anthropic.com/*' => Http::response($response, 200)]);
+
+    $result = runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.53');
+
+    expect($result->error)->toBeNull()
+        ->and($result->response['results'])->toBe([]);
+});
+
+test('records a rephrase message when the model declines the search', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response([
+            'stop_reason' => 'refusal',
+            'stop_details' => ['type' => 'refusal', 'category' => 'general_harms'],
+            'content' => [],
+        ], 200),
+    ]);
+
+    $result = runSearch('Something odd', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.54');
+
+    expect($result->error)->toBe('The AI could not answer this search. Please try rephrasing it.')
+        ->and($result->response)->toBeNull();
+});
+
+test('decodes a results list that the model sent as a JSON string', function () {
+    $result = [
+        'song_title' => 'Some Piece', 'composer' => null, 'arranger' => null, 'voicing' => 'SATB',
+        'source' => 'web_knowledge', 'matched_song_title_id' => null,
+        'difficulty_by_part' => ['soprano' => 'easy', 'alto' => 'easy', 'tenor' => 'easy', 'bass' => 'easy'],
+        'difficulty_source' => 'ai',
+        'fit_rationale' => 'Fits the request.', 'youtube_url' => null, 'youtube_confidence' => null,
+    ];
+    $response = fakeSubmitResultsResponse([]);
+    $response['content'][0]['input']['results'] = json_encode([$result]);
+    Http::fake(['api.anthropic.com/*' => Http::response($response, 200)]);
+
+    $search = runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.60');
+
+    expect($search->error)->toBeNull()
+        ->and($search->response['results'])->toHaveCount(1)
+        ->and($search->response['results'][0]['song_title'])->toBe('Some Piece');
+});
+
+test('records a friendly error instead of crashing when the results are malformed', function (mixed $results) {
+    $response = fakeSubmitResultsResponse([]);
+    $response['content'][0]['input']['results'] = $results;
+    Http::fake(['api.anthropic.com/*' => Http::response($response, 200)]);
+
+    $search = runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.61');
+
+    expect($search->error)->toBe('The AI returned repertoire results in an unexpected format. Please try your search again.')
+        ->and($search->response)->toBeNull();
+})->with([
+    'unparseable string' => 'not json at all',
+    'list of strings' => [['oops']],
+    'object instead of list' => [['song_title' => 'Lonely']],
+    'number' => 42,
+]);
+
+test('records an error instead of crashing when a result is missing a required field', function () {
+    $response = fakeSubmitResultsResponse([['song_title' => 'Some Piece']]);
+    Http::fake(['api.anthropic.com/*' => Http::response($response, 200)]);
+
+    $search = runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.62');
+
+    expect($search->error)->not->toBeNull()
+        ->and($search->response)->toBeNull();
+});
+
+test('tells the model to search the web at least once before submitting', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.70');
+
+    Http::assertSent(fn (Request $request): bool => str_contains($request['system'], 'Always make at least one web_search before submitting')
+        && ! str_contains($request['system'], "don't burn search budget")
+        && str_contains($request['messages'][0]['content'], 'Search the web (at least once)'));
+});
+
+test('sends the results tool in strict mode with no schema keywords strict mode rejects', function () {
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.80');
+
+    Http::assertSent(function (Request $request): bool {
+        $submitTool = collect($request['tools'])->firstWhere('name', 'submit_repertoire_results');
+        $schemaJson = json_encode($submitTool['input_schema']);
+
+        $voicing = $submitTool['input_schema']['properties']['query_interpretation']['properties']['voicing'];
+        $matchedId = $submitTool['input_schema']['properties']['results']['items']['properties']['matched_song_title_id'];
+
+        return $submitTool['strict'] === true
+            && $voicing['anyOf'][0]['type'] === 'string'
+            && ! in_array(null, $voicing['anyOf'][0]['enum'], true)
+            && $voicing['anyOf'][1] === ['type' => 'null']
+            && $matchedId === ['anyOf' => [['type' => 'integer'], ['type' => 'null']]]
+            && ! preg_match('/"type":\[[^\]]*"null"/', $schemaJson)
+            && ! str_contains($schemaJson, 'maxLength')
+            && ! str_contains($schemaJson, 'minLength')
+            && ! str_contains($schemaJson, 'maxItems')
+            && ! str_contains($schemaJson, 'minItems');
+    });
+});
+
+test('records a friendly error when the query interpretation is malformed', function (mixed $interpretation) {
+    $response = fakeSubmitResultsResponse([]);
+    $response['content'][0]['input']['query_interpretation'] = $interpretation;
+    Http::fake(['api.anthropic.com/*' => Http::response($response, 200)]);
+
+    $search = runSearch('High school festival closer', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.81');
+
+    expect($search->error)->toBe('The AI returned repertoire results in an unexpected format. Please try your search again.')
+        ->and($search->response)->toBeNull();
+})->with([
+    'leaked tool-call markup' => "\n<parameter name=\"voicing\">SATB",
+    'null' => null,
+    'missing primary_ask' => [['voicing' => 'SATB', 'school_level' => null, 'interpretation_notes' => 'n/a']],
+    'non-string notes' => [['voicing' => null, 'school_level' => null, 'primary_ask' => 'other', 'interpretation_notes' => ['x']]],
+    'non-string voicing' => [['voicing' => ['SATB'], 'school_level' => null, 'primary_ask' => 'other', 'interpretation_notes' => 'n/a']],
+]);
+
+test('enforces the limits that strict mode cannot express', function () {
+    $result = fn (int $i): array => [
+        'song_title' => "Piece {$i}", 'composer' => null, 'arranger' => null, 'voicing' => 'SATB',
+        'source' => 'web_knowledge', 'matched_song_title_id' => null,
+        'difficulty_by_part' => ['soprano' => 'easy', 'alto' => 'easy', 'tenor' => 'easy', 'bass' => 'easy'],
+        'difficulty_source' => 'ai',
+        'fit_rationale' => str_repeat('r', 400), 'youtube_url' => null, 'youtube_confidence' => null,
+        'citation_urls' => ['https://a.test', 'https://b.test', 'https://c.test', 'https://d.test'],
+        'tags' => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+    ];
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse(
+            array_map($result, range(1, 10)),
+            ['interpretation_notes' => str_repeat('n', 300)],
+        ), 200),
+    ]);
+
+    $search = runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.82');
+    $first = $search->response['results'][0];
+
+    expect($search->response['results'])->toHaveCount(8)
+        ->and($search->response['results'][7]['song_title'])->toBe('Piece 8')
+        ->and(mb_strlen($first['fit_rationale']))->toBe(240)
+        ->and($first['citation_urls'])->toBe(['https://a.test', 'https://b.test', 'https://c.test'])
+        ->and($first['tags'])->toHaveCount(6)
+        ->and(mb_strlen($search->response['query_interpretation']['interpretation_notes']))->toBe(200);
+});
+
+test('asks for the server-side refusal fallback on Sonnet 5.5', function () {
+    config(['services.anthropic.repertoire_search_model' => 'claude-sonnet-5-5']);
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.90');
+
+    Http::assertSent(fn (Request $request): bool => $request['fallbacks'] === 'default'
+        && $request->header('anthropic-beta') === ['server-side-fallback-2026-07-01']
+        && $request->header('x-api-key') === ['test-api-key']);
+});
+
+test('keeps the refusal fallback on every resumed request after a pause', function () {
+    config(['services.anthropic.repertoire_search_model' => 'claude-sonnet-5-5']);
+    Http::fakeSequence('api.anthropic.com/*')
+        ->push(['stop_reason' => 'pause_turn', 'content' => []], 200)
+        ->push(fakeSubmitResultsResponse([]), 200);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.91');
+
+    Http::assertSentCount(2);
+    Http::assertNotSent(fn (Request $request): bool => ($request->data()['fallbacks'] ?? null) !== 'default');
+});
+
+test('does not send the refusal fallback to models that reject it', function (string $model) {
+    config(['services.anthropic.repertoire_search_model' => $model]);
+    Http::fake([
+        'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),
+    ]);
+
+    runSearch('Something festive', RepertoireQuerySource::Welcome, ipAddress: '203.0.113.92');
+
+    Http::assertSent(fn (Request $request): bool => ! array_key_exists('fallbacks', $request->data())
+        && ! $request->hasHeader('anthropic-beta'));
+})->with(['claude-sonnet-4-6', 'claude-haiku-5-5']);
+
+test('defaults to Sonnet 5.5 at medium effort when the environment sets neither', function () {
+    $services = require base_path('config/services.php');
+
+    expect($services['anthropic']['repertoire_search_model'])->toBe('claude-sonnet-5-5')
+        ->and($services['anthropic']['repertoire_search_effort'])->toBe('medium')
+        ->and($services['anthropic']['song_research_model'])->toBe('claude-sonnet-4-6');
+})->skip(
+    fn (): bool => env('ANTHROPIC_REPERTOIRE_SEARCH_MODEL') !== null || env('ANTHROPIC_REPERTOIRE_SEARCH_EFFORT') !== null || env('ANTHROPIC_SONG_RESEARCH_MODEL') !== null,
+    'set in this environment'
+);
+
 test('does not ask the model for a song description, which the search never shows', function () {
     Http::fake([
         'api.anthropic.com/*' => Http::response(fakeSubmitResultsResponse([]), 200),

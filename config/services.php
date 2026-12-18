@@ -39,7 +39,9 @@ return [
         'api_key' => env('ANTHROPIC_API_KEY'),
         'api_version' => env('ANTHROPIC_API_VERSION', '2023-06-01'),
         'model' => env('ANTHROPIC_MODEL', 'claude-haiku-4-5-20251001'),
-        'repertoire_search_model' => env('ANTHROPIC_REPERTOIRE_SEARCH_MODEL', 'claude-sonnet-4-6'),
+        'repertoire_search_model' => env('ANTHROPIC_REPERTOIRE_SEARCH_MODEL', 'claude-sonnet-5-5'),
+        'repertoire_search_effort' => env('ANTHROPIC_REPERTOIRE_SEARCH_EFFORT', 'medium'),
+        'song_research_model' => env('ANTHROPIC_SONG_RESEARCH_MODEL', 'claude-sonnet-4-6'),
         'repertoire_search_max_web_searches' => env('ANTHROPIC_REPERTOIRE_SEARCH_MAX_WEB_SEARCHES', 3),
     ],
 

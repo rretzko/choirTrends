@@ -15,7 +15,8 @@ beforeEach(function () {
     config([
         'services.anthropic.api_key' => 'test-api-key',
         'services.anthropic.api_version' => '2023-06-01',
-        'services.anthropic.repertoire_search_model' => 'claude-sonnet-4-6',
+        'services.anthropic.repertoire_search_model' => 'claude-haiku-5-5',
+        'services.anthropic.song_research_model' => 'claude-sonnet-4-6',
     ]);
 });
 
@@ -61,6 +62,10 @@ test('records an ai description for each song that lacks one, in a single reques
 
     Http::assertSentCount(1);
     Http::assertSent(function (Request $request) use ($first, $second): bool {
+        if ($request['model'] !== 'claude-sonnet-4-6') {
+            return false;
+        }
+
         $toolNames = collect($request['tools'])->pluck('name')->all();
         $message = $request['messages'][0]['content'];
 

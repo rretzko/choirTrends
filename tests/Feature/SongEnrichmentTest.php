@@ -105,6 +105,18 @@ test('song research keeps 4 web searches regardless of the repertoire search lim
     'search set to 1' => 1,
 ]);
 
+test('song research uses its own model setting, not the repertoire search model', function () {
+    config([
+        'services.anthropic.repertoire_search_model' => 'claude-haiku-5-5',
+        'services.anthropic.song_research_model' => 'claude-sonnet-4-6',
+    ]);
+    Http::fake(['api.anthropic.com/*' => Http::response(fakeSongProfileResponse())]);
+
+    app(SongEnrichmentService::class)->enrich(enrichableSong());
+
+    Http::assertSent(fn (Request $request): bool => $request['model'] === 'claude-sonnet-4-6');
+});
+
 test('nothing is recorded when the piece cannot be identified', function () {
     Http::fake(['api.anthropic.com/*' => Http::response(fakeSongProfileResponse([
         'piece_identified' => false,
