@@ -18,7 +18,7 @@
                         <strong>{{ __('Dashboard') }}</strong> &mdash; {{ __('Your home page with a summary of your activity and the setup checklist.') }}
                     </flux:text>
                     <flux:text>
-                        <strong>{{ __('Programs') }}</strong> &mdash; {{ __('Browse all submitted concert programs. Filter the program selections by one, many or all schools/orgs.') }}
+                        <strong>{{ __('Programs') }}</strong> &mdash; {{ __('Browse all submitted concert programs. Filter the program selections by one, many or all schools/orgs. Click "Binder View" to page through your own concerts like a binder.') }}
                     </flux:text>
                     <flux:text>
                         <strong>{{ __('Add Program') }}</strong> &mdash; {{ __('Upload a photo or PDF of a concert program. Our AI extracts the details automatically.  Note: Your student rosters are NOT uploaded.') }}

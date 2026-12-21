@@ -15,7 +15,7 @@
 
     <div style="background: #f9fafb; border-left: 4px solid #3b82f6; padding: 16px; margin: 24px 0;">
         <p style="margin: 8px 0;"><strong>Dashboard</strong> &mdash; Your home page with a summary of your activity and the setup checklist.</p>
-        <p style="margin: 8px 0;"><strong>Programs</strong> &mdash; Click the drop-down to browse all submitted concert programs. Click on an individual school/org name to see their contribution. Filter the program selections by one, many or all schools/orgs.</p>
+        <p style="margin: 8px 0;"><strong>Programs</strong> &mdash; Click the drop-down to browse all submitted concert programs. Click on an individual school/org name to see their contribution. Filter the program selections by one, many or all schools/orgs. Click "Binder View" to page through your own concerts like a binder.</p>
         <p style="margin: 8px 0;"><strong>Add Program</strong> &mdash; Upload a photo (jpg, jpeg, png) or PDF of your concert program. ChoirTrends extracts the details automatically.  <span class="font-bold underline">Note: Your student rosters are NOT uploaded</span>.</p>
         <p style="margin: 8px 0;"><strong>Composers/Arrangers</strong> &mdash; Explore the composers and arrangers found across all programs. Click the numbered buttons under "<span class="font-bold underline">Song Titles</span>" to see a list of the songs attributed to the composer/arranger.</p>
         <p style="margin: 8px 0;"><strong>Ensembles</strong> &mdash; View the performing ensembles from submitted programs, including the type of ensemble and if the ensemble primarily performs a cappella literature.</p>

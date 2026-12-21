@@ -25,7 +25,7 @@
                         <flux:icon name="document-text" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                         <div>
                             <flux:text class="font-semibold">{{ __('Programs') }}</flux:text>
-                            <flux:text class="text-sm">{{ __('Click the drop-down to browse all submitted concert programs. Click on an individual school/org name to see their contribution. Filter the program selections by one, many or all schools/orgs.') }}</flux:text>
+                            <flux:text class="text-sm">{{ __('Click the drop-down to browse all submitted concert programs. Click on an individual school/org name to see their contribution. Filter the program selections by one, many or all schools/orgs. Click "Binder View" to page through your own concerts like a binder.') }}</flux:text>
                         </div>
                     </div>
                     <div class="flex items-start gap-3">

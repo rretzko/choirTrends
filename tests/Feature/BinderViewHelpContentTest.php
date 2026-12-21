@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\QuickTipStatus;
+use App\Mail\OrientationEmail;
 use App\Mail\QuickTipEmail;
 use App\Models\QuickTip;
 use App\Models\User;
@@ -123,4 +124,16 @@ test('the tip email explains how to open and use the binder', function () {
 
     (new QuickTipEmail(binderViewTip(), User::factory()->withoutTwoFactor()->create()))
         ->assertSeeInOrderInHtml(['<strong>Programs</strong>', '<strong>Binder View</strong>', 'Turn the pages', 'Jump to a school year', 'Add Program']);
+});
+
+test('the site guide and orientation email preview mention the binder view under programs', function (string $routeName) {
+    $this->actingAs(User::factory()->withoutTwoFactor()->create())
+        ->get(route($routeName))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['Filter the program selections', 'Click "Binder View" to page through your own concerts', 'Upload a photo']);
+})->with(['documentation.site-guide', 'documentation.orientation-email']);
+
+test('the orientation email mentions the binder view under programs', function () {
+    (new OrientationEmail(User::factory()->withoutTwoFactor()->make()))
+        ->assertSeeInOrderInHtml(['Programs</strong>', 'Click "Binder View" to page through your own concerts', 'Add Program</strong>']);
 });
