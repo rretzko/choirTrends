@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\QuickTipStatus;
 use App\Mail\OrientationEmail;
+use App\Mail\QuickTipEmail;
+use App\Models\QuickTip;
 use App\Models\User;
 use App\Models\UserGuide;
 use Database\Seeders\UserGuideSeeder;
@@ -11,6 +14,16 @@ use Illuminate\Database\Migrations\Migration;
 function yourRepertoireHelpMigration(): Migration
 {
     return require database_path('migrations/2026_12_21_120000_add_your_repertoire_user_guide_section.php');
+}
+
+function yourRepertoireTipMigration(): Migration
+{
+    return require database_path('migrations/2026_12_21_130000_add_your_repertoire_quick_tip.php');
+}
+
+function yourRepertoireTip(): ?QuickTip
+{
+    return QuickTip::query()->where('header', 'See Your Own Repertoire History')->first();
 }
 
 function seedGuideWithoutYourRepertoire(): void
@@ -104,4 +117,45 @@ test('the orientation email preview page lists your repertoire between song titl
         ->get(route('documentation.orientation-email'))
         ->assertSuccessful()
         ->assertSeeInOrder(['Song Titles</strong>', 'Your Repertoire</strong>', 'See your own programming history', 'Feedback</strong>'], false);
+});
+
+test('tip migration adds one draft after the last tip, even when run twice', function () {
+    QuickTip::factory()->create(['sort_order' => 18, 'status' => QuickTipStatus::Draft]);
+    $migration = yourRepertoireTipMigration();
+
+    $migration->up();
+    $migration->up();
+
+    expect(QuickTip::query()->count())->toBe(2)
+        ->and(yourRepertoireTip()?->status)->toBe(QuickTipStatus::Draft)
+        ->and(yourRepertoireTip()?->sort_order)->toBe(19);
+});
+
+test('tip migration leaves an empty table for the seeder to fill', function () {
+    yourRepertoireTipMigration()->up();
+
+    expect(QuickTip::query()->count())->toBe(0);
+});
+
+test('rolling back removes the draft tip but keeps one that was queued or sent', function (QuickTipStatus $status, bool $kept) {
+    QuickTip::factory()->create(['sort_order' => 1]);
+    $migration = yourRepertoireTipMigration();
+
+    $migration->up();
+    yourRepertoireTip()?->update(['status' => $status]);
+    $migration->down();
+
+    expect(yourRepertoireTip() !== null)->toBe($kept);
+})->with([
+    'draft' => [QuickTipStatus::Draft, false],
+    'pending' => [QuickTipStatus::Pending, true],
+    'sent' => [QuickTipStatus::Sent, true],
+]);
+
+test('the tip email shows each part of the page', function () {
+    QuickTip::factory()->create(['sort_order' => 1]);
+    yourRepertoireTipMigration()->up();
+
+    (new QuickTipEmail(yourRepertoireTip(), User::factory()->withoutTwoFactor()->create()))
+        ->assertSeeInOrderInHtml(['<strong>Your Repertoire</strong>', 'Signature pieces', 'Time to bring it back?', 'New and returning', 'Add Program']);
 });
