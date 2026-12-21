@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\QuickTipStatus;
+use App\Mail\QuickTipEmail;
+use App\Models\QuickTip;
 use App\Models\User;
 use App\Models\UserGuide;
 use Database\Seeders\UserGuideSeeder;
@@ -10,6 +13,16 @@ use Illuminate\Database\Migrations\Migration;
 function binderViewHelpMigration(): Migration
 {
     return require database_path('migrations/2026_12_21_140000_add_binder_view_to_programs_user_guide_section.php');
+}
+
+function binderViewTipMigration(): Migration
+{
+    return require database_path('migrations/2026_12_21_150000_add_binder_view_quick_tip.php');
+}
+
+function binderViewTip(): ?QuickTip
+{
+    return QuickTip::query()->where('header', 'Page Through Your Concerts Like a Binder')->first();
 }
 
 function programsGuideBody(): string
@@ -69,4 +82,45 @@ test('both guides explain the binder view', function () {
     $this->get(route('documentation.programs-guide'))
         ->assertSuccessful()
         ->assertSeeInOrder(['Editing Your Programs', 'Binder View', 'Turning Pages', 'School-Year Tabs']);
+});
+
+test('tip migration adds one draft after the last tip, even when run twice', function () {
+    QuickTip::factory()->create(['sort_order' => 19, 'status' => QuickTipStatus::Draft]);
+    $migration = binderViewTipMigration();
+
+    $migration->up();
+    $migration->up();
+
+    expect(QuickTip::query()->count())->toBe(2)
+        ->and(binderViewTip()?->status)->toBe(QuickTipStatus::Draft)
+        ->and(binderViewTip()?->sort_order)->toBe(20);
+});
+
+test('tip migration leaves an empty table for the seeder to fill', function () {
+    binderViewTipMigration()->up();
+
+    expect(QuickTip::query()->count())->toBe(0);
+});
+
+test('rolling back removes the draft tip but keeps one that was queued or sent', function (QuickTipStatus $status, bool $kept) {
+    QuickTip::factory()->create(['sort_order' => 1]);
+    $migration = binderViewTipMigration();
+
+    $migration->up();
+    binderViewTip()?->update(['status' => $status]);
+    $migration->down();
+
+    expect(binderViewTip() !== null)->toBe($kept);
+})->with([
+    'draft' => [QuickTipStatus::Draft, false],
+    'pending' => [QuickTipStatus::Pending, true],
+    'sent' => [QuickTipStatus::Sent, true],
+]);
+
+test('the tip email explains how to open and use the binder', function () {
+    QuickTip::factory()->create(['sort_order' => 1]);
+    binderViewTipMigration()->up();
+
+    (new QuickTipEmail(binderViewTip(), User::factory()->withoutTwoFactor()->create()))
+        ->assertSeeInOrderInHtml(['<strong>Programs</strong>', '<strong>Binder View</strong>', 'Turn the pages', 'Jump to a school year', 'Add Program']);
 });
