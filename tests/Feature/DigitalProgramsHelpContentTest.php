@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\QuickTipStatus;
+use App\Mail\OrientationEmail;
 use App\Models\QuickTip;
 use App\Models\User;
 use App\Models\UserGuide;
@@ -115,3 +116,15 @@ test('the digital programs guide page shows the assistant login instructions', f
         ->assertSee('Let a Student Help: Assistant Logins')
         ->assertSee('only you can publish, unpublish, or delete a program', false);
 });
+
+test('the orientation email lists digital programs between your repertoire and feedback', function () {
+    (new OrientationEmail(User::factory()->withoutTwoFactor()->create()))
+        ->assertSeeInOrderInHtml(['Your Repertoire</strong>', 'Digital Programs</strong>', 'Turn a concert program into a mobile-friendly page', 'Feedback</strong>']);
+});
+
+test('the site guide and orientation email preview list digital programs between your repertoire and feedback', function (string $routeName) {
+    $this->actingAs(User::factory()->withoutTwoFactor()->create())
+        ->get(route($routeName))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['See your own programming history', 'Digital Programs', 'Turn a concert program into a mobile-friendly page', 'Hit a bug']);
+})->with(['documentation.site-guide', 'documentation.orientation-email']);

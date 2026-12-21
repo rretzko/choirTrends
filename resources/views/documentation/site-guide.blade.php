@@ -71,6 +71,13 @@
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
+                        <flux:icon name="ticket" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                        <div>
+                            <flux:text class="font-semibold">{{ __('Digital Programs') }}</flux:text>
+                            <flux:text class="text-sm">{{ __('Turn a concert program into a mobile-friendly page your audience opens on their phones, with its own web address and QR code. You can also print it as a booklet, and give a student or volunteer an assistant login to help enter it.') }}</flux:text>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
                         <flux:icon name="bug-ant" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                         <div>
                             <flux:text class="font-semibold">{{ __('Feedback') }}</flux:text>

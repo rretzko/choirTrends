@@ -39,6 +39,9 @@
                         <strong>{{ __('Your Repertoire') }}</strong> &mdash; {{ __('See your own programming history as you add programs: the pieces you return to most, pieces you have not programmed in at least four years, and how many were new or returning each school year.') }}
                     </flux:text>
                     <flux:text>
+                        <strong>{{ __('Digital Programs') }}</strong> &mdash; {{ __('Turn a concert program into a mobile-friendly page your audience opens on their phones, with its own web address and QR code. You can also print it as a booklet, and give a student or volunteer an assistant login to help enter it.') }}
+                    </flux:text>
+                    <flux:text>
                         <strong>{{ __('Feedback') }}</strong> &mdash; {{ __('Hit a bug, have an enhancement suggestion, want to give us a pat on the back, or just make a comment?  Click the Feedback link to contact us directly!') }}
                     </flux:text>
                     <flux:text>
