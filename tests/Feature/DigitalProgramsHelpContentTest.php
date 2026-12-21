@@ -97,12 +97,12 @@ test('rolling back keeps the tip once it has been queued or sent', function () {
     expect(QuickTip::query()->where('header', 'Create a Digital Concert Program')->exists())->toBeTrue();
 });
 
-test('the seeder places digital programs right after song titles', function () {
+test('the seeder places digital programs right after your repertoire', function () {
     $this->seed(UserGuideSeeder::class);
 
     $slugs = UserGuide::query()->orderBy('sort_order')->pluck('slug')->all();
 
-    expect(array_search('digital-programs', $slugs, true))->toBe(array_search('song-titles', $slugs, true) + 1);
+    expect(array_search('digital-programs', $slugs, true))->toBe(array_search('your-repertoire', $slugs, true) + 1);
 });
 
 test('the digital programs guide page shows the assistant login instructions', function () {

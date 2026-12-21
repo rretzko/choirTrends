@@ -71,6 +71,11 @@ class UserGuideSeeder extends Seeder
                 'body' => $this->songTitles(),
             ],
             [
+                'title' => 'Your Repertoire',
+                'slug' => 'your-repertoire',
+                'body' => $this->yourRepertoire(),
+            ],
+            [
                 'title' => 'Digital Programs',
                 'slug' => 'digital-programs',
                 'body' => $this->digitalPrograms(),
@@ -104,6 +109,48 @@ class UserGuideSeeder extends Seeder
     public function bodyFor(string $slug): string
     {
         return collect($this->sections())->firstWhere('slug', $slug)['body'];
+    }
+
+    private function yourRepertoire(): string
+    {
+        return <<<'HTML'
+<h3>Your Programming History</h3>
+<p>The Your Repertoire page looks back at the programs you have added and shows what you perform, what you come back to, and what might be due for a return. Click <strong>"Your Repertoire"</strong> in the sidebar to open it.</p>
+
+<h4>At the Top</h4>
+<p>Three totals sum up your history: how many <strong>programs</strong> you have added, how many <strong>different pieces</strong> are on them, and how many of those pieces you have <strong>programmed more than once</strong>.</p>
+
+<h4>What You Will See</h4>
+
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#11088;</span>
+    <div><p><strong>Signature pieces</strong> &mdash; Up to ten pieces you return to most, with how many times you have programmed each one and when you last did.</p></div>
+</div>
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#128260;</span>
+    <div><p><strong>Time to bring it back?</strong> &mdash; Up to ten pieces that have not been on any of your programs for at least four years, so they may be new to your current singers. A piece on an upcoming concert you have already added is not listed.</p></div>
+</div>
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#128202;</span>
+    <div><p><strong>New and returning</strong> &mdash; For each school year (August through July), how many pieces were new to your programs and how many you had programmed in an earlier year. Your first school year is not listed, because every piece in it would count as new.</p></div>
+</div>
+
+<h4>Getting More from This Page</h4>
+<p>The more of your past concerts you add, the more this page can tell you. Signature pieces need a piece that appears on at least two of your programs, New and returning needs programs from two school years, and Time to bring it back? needs programs that go back at least four years.</p>
+
+<div class="guide-tip guide-tip-success">
+    <span class="guide-tip-icon">&#128161;</span>
+    <p><strong>Have a folder of old programs?</strong> Click <strong>"Add Program"</strong> in the sidebar and upload them, starting with the oldest. They count here as soon as you save them.</p>
+</div>
+
+<h4>How Pieces Are Counted</h4>
+<p>Concert programs do not always print a title the same way. Small differences in capital letters, accents, or punctuation are treated as the same piece, and so are different arrangements of it. Pieces that share a title but have different composers are counted separately.</p>
+
+<div class="guide-tip guide-tip-info">
+    <span class="guide-tip-icon">&#128274;</span>
+    <p><strong>Only your programs:</strong> This page uses only the programs in your own account. Other directors and your assistants cannot see it.</p>
+</div>
+HTML;
     }
 
     private function digitalPrograms(): string

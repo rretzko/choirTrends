@@ -64,6 +64,13 @@
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
+                        <flux:icon name="chart-bar" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                        <div>
+                            <flux:text class="font-semibold">{{ __('Your Repertoire') }}</flux:text>
+                            <flux:text class="text-sm">{{ __('See your own programming history: the pieces you return to most, pieces you have not programmed in at least four years, and how many were new or returning each school year.') }}</flux:text>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
                         <flux:icon name="bug-ant" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                         <div>
                             <flux:text class="font-semibold">{{ __('Feedback') }}</flux:text>
