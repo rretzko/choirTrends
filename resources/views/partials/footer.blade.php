@@ -13,7 +13,13 @@
                 </button>
             </flux:modal.trigger>
 
-            <span>v{{ config('app.version') }}</span>
+            <span>
+                v{{ config('app.version') }}
+                @if (config('deployment.commit') && config('deployment.deployed_at'))
+                    &middot; {{ substr(config('deployment.commit'), 0, 7) }}
+                    &middot; {{ \Illuminate\Support\Carbon::parse(config('deployment.deployed_at'))->timezone('America/New_York')->format('M j, Y g:i A T') }}
+                @endif
+            </span>
 
             <a href="https://mfrholdings.com" target="_blank" rel="noopener noreferrer" class="hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors">
                 Powered by MFR Holdings, LLC

@@ -47,6 +47,10 @@ jobs:
       - name: Install Vapor CLI
         run: composer global require laravel/vapor-cli
 
+      - name: Record deployment version
+        run: |
+          printf '{"commit":"%s","deployed_at":"%s"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > deployment.json
+
       - name: Deploy to Vapor Staging
         if: github.ref == 'refs/heads/dev'
         env:
