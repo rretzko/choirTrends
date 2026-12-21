@@ -35,6 +35,7 @@
                 <flux:sidebar.item icon="user-group" :href="route('ensembles.index')" :current="request()->routeIs('ensembles.*')" wire:navigate>{{ __('Ensembles') }}</flux:sidebar.item>
                 <flux:sidebar.item icon="academic-cap" :href="route('schools.index')" :current="request()->routeIs('schools.*')" wire:navigate>{{ __('Schools/Orgs') }}</flux:sidebar.item>
                 <flux:sidebar.item icon="queue-list" :href="route('song-titles.index')" :current="request()->routeIs('song-titles.*')" wire:navigate>{{ __('Song Titles') }}</flux:sidebar.item>
+                <flux:sidebar.item icon="chart-bar" :href="route('repertoire.index')" :current="request()->routeIs('repertoire.*')" wire:navigate>{{ __('Your Repertoire') }}</flux:sidebar.item>
                 @endunless
                 @unless(auth()->user()->isAssistant())
                 <flux:separator class="my-2"/>

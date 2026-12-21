@@ -110,6 +110,7 @@ Route::middleware(['auth', 'verified', RestrictAssistantToDigitalPrograms::class
     Route::get('programs/{program}/edit', App\Livewire\Programs\Edit::class)->name('programs.edit');
     Route::get('schools', App\Livewire\Schools\Index::class)->name('schools.index');
     Route::get('song-titles', App\Livewire\SongTitles\Index::class)->name('song-titles.index');
+    Route::get('your-repertoire', App\Livewire\Repertoire\Index::class)->name('repertoire.index');
 
     Route::get('user-guide/{section?}', App\Livewire\UserGuide\Index::class)->name('user-guide.index');
     Route::get('user-guide-pdf', UserGuidePdfController::class)->name('user-guide.pdf');
