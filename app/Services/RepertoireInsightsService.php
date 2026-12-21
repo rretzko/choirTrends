@@ -127,7 +127,7 @@ class RepertoireInsightsService
 
         foreach ($groups as $group) {
             $years = array_unique(array_map(
-                fn (array $performance): int => $this->seasonStartYear($performance['date']),
+                fn (array $performance): int => self::seasonStartYear($performance['date']),
                 $group['performances'],
             ));
             sort($years);
@@ -142,7 +142,7 @@ class RepertoireInsightsService
 
         return collect($counts)
             ->map(fn (array $count, int $year): RepertoireSeason => new RepertoireSeason(
-                label: $year.'–'.substr((string) ($year + 1), -2),
+                label: self::seasonLabel($year),
                 newCount: $count['new'],
                 returningCount: $count['returning'],
             ))
@@ -152,7 +152,20 @@ class RepertoireInsightsService
             ->values();
     }
 
-    private function seasonStartYear(CarbonInterface $date): int
+    /**
+     * The school year a director's concert belongs to; August concerts open the new school year.
+     */
+    public static function schoolYearLabel(CarbonInterface $date): string
+    {
+        return self::seasonLabel(self::seasonStartYear($date));
+    }
+
+    private static function seasonLabel(int $startYear): string
+    {
+        return $startYear.'–'.substr((string) ($startYear + 1), -2);
+    }
+
+    private static function seasonStartYear(CarbonInterface $date): int
     {
         return $date->month >= self::SEASON_START_MONTH ? $date->year : $date->year - 1;
     }

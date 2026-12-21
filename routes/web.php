@@ -37,6 +37,7 @@ use App\Livewire\Founder\QuickTips;
 use App\Livewire\Founder\SongTitleConflicts;
 use App\Livewire\Founder\UserGuideEditor;
 use App\Livewire\Founder\Users;
+use App\Livewire\Programs\Binder;
 use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Password;
 use App\Livewire\Settings\Profile;
@@ -107,6 +108,7 @@ Route::middleware(['auth', 'verified', RestrictAssistantToDigitalPrograms::class
     Route::get('ensembles', App\Livewire\Ensembles\Index::class)->name('ensembles.index');
     Route::get('ensembles/{ensemble}/edit', Edit::class)->name('ensembles.edit');
     Route::get('programs', App\Livewire\Programs\Index::class)->name('programs.index');
+    Route::get('programs/binder', Binder::class)->name('programs.binder');
     Route::get('programs/{program}/edit', App\Livewire\Programs\Edit::class)->name('programs.edit');
     Route::get('schools', App\Livewire\Schools\Index::class)->name('schools.index');
     Route::get('song-titles', App\Livewire\SongTitles\Index::class)->name('song-titles.index');

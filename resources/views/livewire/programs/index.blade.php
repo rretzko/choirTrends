@@ -17,10 +17,16 @@
             </div>
         </div>
 
-        <div class="flex items-center justify-start space-x-2">
+        <div class="flex flex-wrap items-center justify-start gap-2">
             <flux:button href="{{ route('addProgram') }}" variant="primary" size="sm" icon="plus">
                 {{ __('Add Program') }}
             </flux:button>
+
+            @if ($hasOwnPrograms)
+                <flux:button :href="route('programs.binder')" size="sm" icon="book-open" wire:navigate>
+                    {{ __('Binder View') }}
+                </flux:button>
+            @endif
 
             {{-- <div class="flex gap-2">
                 <flux:button wire:click="$set('filter', 'my')" :variant="$filter === 'my' ? 'primary' : 'ghost'" size="sm" title="{{ __('My programs') }}">

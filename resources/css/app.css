@@ -26,6 +26,17 @@
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
     --color-accent-foreground: var(--color-white);
+
+    --animate-binder-next: binder-next 0.25s ease-out;
+    --animate-binder-previous: binder-previous 0.25s ease-out;
+
+    @keyframes binder-next {
+        from { opacity: 0; transform: translateX(3rem); }
+    }
+
+    @keyframes binder-previous {
+        from { opacity: 0; transform: translateX(-3rem); }
+    }
 }
 
 @layer theme {

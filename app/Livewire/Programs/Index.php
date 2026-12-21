@@ -255,6 +255,7 @@ class Index extends Component
             'schools' => $schools,
             'schoolFilterLabel' => $schoolFilterLabel,
             'schoolTypes' => $schoolTypes,
+            'hasOwnPrograms' => Program::query()->where('user_id', $currentUserId)->exists(),
         ])->layout('components.layouts.app', ['title' => __('Programs')]);
     }
 
