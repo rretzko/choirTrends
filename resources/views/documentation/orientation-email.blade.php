@@ -36,6 +36,9 @@
                         <strong>{{ __('Song Titles') }}</strong> &mdash; {{ __('Discover the most popular song titles across all programs and how many times the songs have been performed.') }}
                     </flux:text>
                     <flux:text>
+                        <strong>{{ __('Your Repertoire') }}</strong> &mdash; {{ __('See your own programming history as you add programs: the pieces you return to most, pieces you have not programmed in at least four years, and how many were new or returning each school year.') }}
+                    </flux:text>
+                    <flux:text>
                         <strong>{{ __('Feedback') }}</strong> &mdash; {{ __('Hit a bug, have an enhancement suggestion, want to give us a pat on the back, or just make a comment?  Click the Feedback link to contact us directly!') }}
                     </flux:text>
                     <flux:text>

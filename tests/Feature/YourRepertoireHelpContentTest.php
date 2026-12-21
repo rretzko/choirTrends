@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Mail\OrientationEmail;
 use App\Models\User;
 use App\Models\UserGuide;
 use Database\Seeders\UserGuideSeeder;
@@ -91,4 +92,16 @@ test('the site guide lists your repertoire after song titles', function () {
             'Discover the most popular repertoire across all programs.',
             'See your own programming history',
         ]);
+});
+
+test('the orientation email lists your repertoire between song titles and feedback', function () {
+    (new OrientationEmail(User::factory()->withoutTwoFactor()->create()))
+        ->assertSeeInOrderInHtml(['Song Titles</strong>', 'Your Repertoire</strong>', 'See your own programming history', 'Feedback</strong>']);
+});
+
+test('the orientation email preview page lists your repertoire between song titles and feedback', function () {
+    $this->actingAs(User::factory()->withoutTwoFactor()->create())
+        ->get(route('documentation.orientation-email'))
+        ->assertSuccessful()
+        ->assertSeeInOrder(['Song Titles</strong>', 'Your Repertoire</strong>', 'See your own programming history', 'Feedback</strong>'], false);
 });
