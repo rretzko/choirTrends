@@ -23,7 +23,9 @@
         <p style="margin: 8px 0;"><strong>Song Titles</strong> &mdash; Discover the most popular repertoire across all programs.</p>
         <p style="margin: 8px 0;"><strong>Your Repertoire</strong> &mdash; See your own programming history as you add programs: the pieces you return to most, pieces you have not programmed in at least four years, and how many were new or returning each school year.</p>
         <p style="margin: 8px 0;"><strong>Digital Programs</strong> &mdash; Turn a concert program into a mobile-friendly page your audience opens on their phones, with its own web address and QR code. You can also print it as a booklet, and give a student or volunteer an assistant login to help enter it.</p>
+        <p style="margin: 8px 0;"><strong>User's Guide</strong> &mdash; Step-by-step help for each part of ChoirTrends. Choose a topic from the contents list, or download the whole guide as a PDF.</p>
         <p style="margin: 8px 0;"><strong>Feedback</strong> &mdash; Hit a bug, have an enhancement suggestion, want to give us a pat on the back, or just make a comment?  Click the Feedback link to contact us directly!</p>
+        <p style="margin: 8px 0;"><strong>Quick Tips</strong> &mdash; Short tips to help you get the most out of ChoirTrends. Click a tip to open it.</p>
         <p style="margin: 8px 0;"><strong>Dark Mode</strong> &mdash; Change the appearance of the site to your personal preference; light or dark.</p>
     </div>
 

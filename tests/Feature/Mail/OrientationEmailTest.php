@@ -36,3 +36,16 @@ test('email contains all sidebar feature names', function () {
     $mailable->assertSeeInHtml('Feedback');
     $mailable->assertSeeInHtml('Dark Mode');
 });
+
+test('email lists the users guide and quick tips in sidebar order', function () {
+    (new OrientationEmail(User::factory()->withoutTwoFactor()->make()))
+        ->assertSeeInOrderInHtml([
+            'Digital Programs</strong>',
+            "User's Guide</strong>",
+            'Step-by-step help for each part of ChoirTrends.',
+            'Feedback</strong>',
+            'Quick Tips</strong>',
+            'Short tips to help you get the most out of ChoirTrends.',
+            'Dark Mode</strong>',
+        ]);
+});

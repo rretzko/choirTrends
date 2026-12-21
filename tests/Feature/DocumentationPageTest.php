@@ -205,9 +205,9 @@ test('song titles guide page contains key content sections', function () {
         ->assertSee('Searching & Sorting');
 });
 
-test('site guide lists the users guide and quick tips in sidebar order', function () {
+test('site guide and orientation email preview list the users guide and quick tips in sidebar order', function (string $routeName) {
     $this->actingAs(User::factory()->withoutTwoFactor()->create())
-        ->get(route('documentation.site-guide'))
+        ->get(route($routeName))
         ->assertSuccessful()
         ->assertSeeInOrder([
             'Turn a concert program into a mobile-friendly page',
@@ -218,4 +218,4 @@ test('site guide lists the users guide and quick tips in sidebar order', functio
             'Short tips to help you get the most out of ChoirTrends.',
             'Change the appearance of the site',
         ]);
-});
+})->with(['documentation.site-guide', 'documentation.orientation-email']);

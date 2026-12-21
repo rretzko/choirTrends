@@ -42,7 +42,13 @@
                         <strong>{{ __('Digital Programs') }}</strong> &mdash; {{ __('Turn a concert program into a mobile-friendly page your audience opens on their phones, with its own web address and QR code. You can also print it as a booklet, and give a student or volunteer an assistant login to help enter it.') }}
                     </flux:text>
                     <flux:text>
+                        <strong>{{ __("User's Guide") }}</strong> &mdash; {{ __('Step-by-step help for each part of ChoirTrends. Choose a topic from the contents list, or download the whole guide as a PDF.') }}
+                    </flux:text>
+                    <flux:text>
                         <strong>{{ __('Feedback') }}</strong> &mdash; {{ __('Hit a bug, have an enhancement suggestion, want to give us a pat on the back, or just make a comment?  Click the Feedback link to contact us directly!') }}
+                    </flux:text>
+                    <flux:text>
+                        <strong>{{ __('Quick Tips') }}</strong> &mdash; {{ __('Short tips to help you get the most out of ChoirTrends. Click a tip to open it.') }}
                     </flux:text>
                     <flux:text>
                         <strong>{{ __('Dark Mode') }}</strong> &mdash; {{ __('Change the appearance of the site to your personal preference; light or dark.') }}
