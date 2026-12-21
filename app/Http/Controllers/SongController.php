@@ -14,11 +14,12 @@ class SongController extends Controller
 {
     public function show(int $id, string $slug, PublicTrendsService $trends, PublicProfileService $profiles): View|RedirectResponse
     {
-        $song = SongTitle::query()->findOrFail($id);
+        $canonicalId = $trends->canonicalSongTitleId($id);
+        $song = SongTitle::query()->findOrFail($canonicalId);
 
         abort_unless($trends->isPublicSongTitle($song->id), 404);
 
-        if ($slug !== $song->publicSlug()) {
+        if ($id !== $song->id || $slug !== $song->publicSlug()) {
             return redirect()->to($trends->songUrl($song->id, $song->song_title), 301);
         }
 

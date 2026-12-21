@@ -85,25 +85,26 @@ class PublicProfileService
     public function songProfile(SongTitle $song): ?array
     {
         return $this->trends->remember("song_profile:{$song->id}", function () use ($song): ?array {
-            $piece = $this->trends->publicPieces(fn (Builder $query) => $query->where('song_titles.id', $song->id))->first();
+            $recordIds = $this->trends->songTitleIdsForPiece($song->id);
+            $bySong = fn (Builder $query) => $query->whereIn('song_titles.id', $recordIds);
+            $piece = $this->trends->publicPieces($bySong)->first();
 
             if ($piece === null) {
                 return null;
             }
 
-            $bySong = fn (Builder $query) => $query->where('song_titles.id', $song->id);
             $overallDifficulty = $song->overallDifficulty();
 
             return [
                 'piece' => $piece,
-                'voicings' => $this->voicings($song),
+                'voicings' => $this->voicings($recordIds),
                 'difficulty' => $overallDifficulty === null
                     ? null
                     : DifficultyLevel::fromNumericValue((int) round($overallDifficulty))->label(),
                 'tags' => $this->tags($song),
                 'summary' => $this->aiSummary($song),
-                'performancesBySchoolYear' => $this->performancesBySchoolYear($bySong),
-                'alsoProgrammed' => $this->alsoProgrammed($song),
+                'performancesBySchoolYear' => $this->performancesBySchoolYear($bySong, oncePerProgram: true),
+                'alsoProgrammed' => $this->alsoProgrammed($recordIds),
             ];
         });
     }
@@ -126,14 +127,13 @@ class PublicProfileService
     {
         $row = $this->performancesQuery($constraint)
             ->selectRaw('COUNT(DISTINCT programs.school_id) as school_count')
-            ->selectRaw('COUNT(DISTINCT song_titles.id) as piece_count')
             ->selectRaw('COUNT(*) as performance_count')
             ->toBase()
             ->first();
 
         return [
             'schools' => (int) ($row->school_count ?? 0),
-            'pieces' => (int) ($row->piece_count ?? 0),
+            'pieces' => $this->trends->canonicalSongTitleIds($this->performancesQuery($constraint)->distinct()->pluck('song_titles.id'))->count(),
             'performances' => (int) ($row->performance_count ?? 0),
         ];
     }
@@ -142,10 +142,13 @@ class PublicProfileService
      * @param  callable(Builder<SongTitle>): mixed  $constraint
      * @return array<string, int>
      */
-    private function performancesBySchoolYear(callable $constraint): array
+    private function performancesBySchoolYear(callable $constraint, bool $oncePerProgram = false): array
     {
         return $this->performancesQuery($constraint)
-            ->pluck('programs.event_date')
+            ->get(['programs.id as program_id', 'programs.event_date'])
+            ->toBase()
+            ->when($oncePerProgram, fn (Collection $rows) => $rows->unique('program_id'))
+            ->pluck('event_date')
             ->filter()
             ->map(fn (mixed $date): string => self::schoolYearLabel(Carbon::parse((string) $date)))
             ->countBy()
@@ -183,23 +186,27 @@ class PublicProfileService
     /**
      * Other public pieces that share programs with this one.
      *
+     * @param  list<int>  $recordIds
      * @return Collection<int, TrendingPiece>
      */
-    private function alsoProgrammed(SongTitle $song): Collection
+    private function alsoProgrammed(array $recordIds): Collection
     {
-        $programIds = $this->performancesQuery(fn (Builder $query) => $query->where('song_titles.id', $song->id))
+        $programIds = $this->performancesQuery(fn (Builder $query) => $query->whereIn('song_titles.id', $recordIds))
             ->select('programs.id');
 
-        $relatedSongIds = SongTitle::query()
+        $relatedRecordIds = SongTitle::query()
             ->join('program_song_title', 'program_song_title.song_title_id', '=', 'song_titles.id')
             ->whereIn('program_song_title.program_id', $programIds)
-            ->where('song_titles.id', '!=', $song->id)
+            ->whereNotIn('song_titles.id', $recordIds)
             ->groupBy('song_titles.id')
             ->orderByRaw('COUNT(DISTINCT program_song_title.program_id) DESC')
-            ->pluck('song_titles.id')
-            ->map(fn (mixed $id): int => (int) $id)
-            ->filter(fn (int $id): bool => $this->trends->isPublicSongTitle($id))
+            ->pluck('song_titles.id');
+
+        $publicIds = $this->trends->publicSongTitleIdLookup();
+        $relatedSongIds = $this->trends->canonicalSongTitleIds($relatedRecordIds)
+            ->filter(fn (int $id): bool => isset($publicIds[$id]))
             ->take(self::RELATED_LIMIT)
+            ->flatMap(fn (int $id): array => $this->trends->songTitleIdsForPiece($id))
             ->all();
 
         if ($relatedSongIds === []) {
@@ -210,13 +217,14 @@ class PublicProfileService
     }
 
     /**
+     * @param  list<int>  $recordIds
      * @return list<string>
      */
-    private function voicings(SongTitle $song): array
+    private function voicings(array $recordIds): array
     {
         return Ensemble::query()
             ->join('program_song_title', 'program_song_title.ensemble_id', '=', 'ensembles.id')
-            ->where('program_song_title.song_title_id', $song->id)
+            ->whereIn('program_song_title.song_title_id', $recordIds)
             ->where('ensembles.type', '!=', EnsembleType::Unknown->value)
             ->distinct()
             ->pluck('ensembles.type')

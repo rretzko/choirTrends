@@ -8,16 +8,12 @@ use App\Models\Program;
 use App\Models\SongTitle;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 /**
- * Analytics on one director's own programs.
+ * Analytics on one director's own programs, with catalog records for the same piece combined.
  *
- * The catalog often holds the same piece under several records ("Leontovich", "M. Leontovich"),
- * so pieces are matched on title and split only when their composers clearly differ.
- *
- * @phpstan-type Performance array{program_id: int, date: CarbonInterface, song: SongTitle}
- * @phpstan-type PieceGroup array{composers: list<string>, arrangers: list<string>, performances: non-empty-list<Performance>}
+ * @phpstan-type Performance array{program_id: int, date: CarbonInterface}
+ * @phpstan-type PieceGroup array{song: SongTitle, performances: non-empty-list<Performance>}
  */
 class RepertoireInsightsService
 {
@@ -28,6 +24,8 @@ class RepertoireInsightsService
     private const SEASON_LIMIT = 10;
 
     private const SEASON_START_MONTH = 8;
+
+    public function __construct(private PieceMatcher $matcher) {}
 
     public function forUser(int $userId): RepertoireInsights
     {
@@ -76,102 +74,35 @@ class RepertoireInsightsService
      */
     private function groupPieces(Collection $programs): array
     {
-        /** @var array<string, non-empty-list<Performance>> $byTitle */
-        $byTitle = [];
+        /** @var array<int, SongTitle> $songs */
+        $songs = [];
+        /** @var array<int, non-empty-list<Performance>> $performances */
+        $performances = [];
 
         foreach ($programs as $program) {
             foreach ($program->songTitles as $song) {
-                $byTitle['title:'.$this->titleKey((string) $song->song_title)][] = [
-                    'program_id' => $program->id,
-                    'date' => $program->event_date,
-                    'song' => $song,
-                ];
+                $songs[$song->id] ??= $song;
+                $performances[$song->id][] = ['program_id' => $program->id, 'date' => $program->event_date];
             }
         }
 
-        $groups = [];
+        $mostProgrammedFirst = collect($songs)->sortByDesc(fn (SongTitle $song): int => count($performances[$song->id]));
 
-        foreach ($byTitle as $performances) {
-            array_push($groups, ...$this->splitByComposer($performances));
-        }
-
-        return $groups;
+        return array_map(fn (array $records): array => [
+            'song' => $records[0],
+            'performances' => array_merge(...array_map(fn (SongTitle $song): array => $performances[$song->id], $records)),
+        ], $this->matcher->group($mostProgrammedFirst));
     }
 
     /**
-     * Performances with no named composer join the most-programmed piece of that title.
-     *
-     * @param  non-empty-list<Performance>  $performances
-     * @return list<PieceGroup>
-     */
-    private function splitByComposer(array $performances): array
-    {
-        /** @var list<PieceGroup> $groups */
-        $groups = [];
-        $uncredited = [];
-
-        foreach ($performances as $performance) {
-            $composers = $this->surnames($performance['song']->composer?->artist_name);
-            $arrangers = $this->surnames($performance['song']->arranger?->artist_name);
-
-            if ($composers === []) {
-                $uncredited[] = $performance;
-
-                continue;
-            }
-
-            $match = null;
-
-            foreach ($groups as $index => $group) {
-                if ($this->shareName($composers, [...$group['composers'], ...$group['arrangers']])
-                    || $this->shareName($arrangers, $group['composers'])) {
-                    $match = $index;
-
-                    break;
-                }
-            }
-
-            if ($match === null) {
-                $groups[] = ['composers' => $composers, 'arrangers' => $arrangers, 'performances' => [$performance]];
-
-                continue;
-            }
-
-            array_push($groups[$match]['composers'], ...$composers);
-            array_push($groups[$match]['arrangers'], ...$arrangers);
-            $groups[$match]['performances'][] = $performance;
-        }
-
-        if ($uncredited === []) {
-            return $groups;
-        }
-
-        if ($groups === []) {
-            return [['composers' => [], 'arrangers' => [], 'performances' => $uncredited]];
-        }
-
-        usort($groups, fn (array $a, array $b): int => count($b['performances']) <=> count($a['performances']));
-        array_push($groups[0]['performances'], ...$uncredited);
-
-        return $groups;
-    }
-
-    /**
-     * Shown under the catalog record the director has programmed most.
-     *
      * @param  PieceGroup  $group
      */
     private function toPiece(array $group): RepertoirePiece
     {
+        $song = $group['song'];
         $performances = collect($group['performances'])
             ->sortBy(fn (array $performance): int => (int) $performance['date']->getTimestamp())
             ->values();
-
-        $song = $performances
-            ->groupBy(fn (array $performance): int => $performance['song']->id)
-            ->sortByDesc(fn (Collection $records): int => $records->count())
-            ->firstOrFail()
-            ->firstOrFail()['song'];
 
         return new RepertoirePiece(
             title: (string) $song->song_title,
@@ -224,64 +155,5 @@ class RepertoireInsightsService
     private function seasonStartYear(CarbonInterface $date): int
     {
         return $date->month >= self::SEASON_START_MONTH ? $date->year : $date->year - 1;
-    }
-
-    /**
-     * Ignores case, accents, punctuation and a "(from …)" note.
-     */
-    private function titleKey(string $title): string
-    {
-        $withoutSource = (string) preg_replace('/\(\s*from\b[^)]*\)/iu', ' ', $title);
-        $withoutApostrophes = str_replace(["'", '’', '‘', '`'], '', $withoutSource);
-        $key = trim((string) preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($withoutApostrophes))));
-
-        return $key !== '' ? $key : Str::lower(trim($title));
-    }
-
-    /**
-     * Surnames in an artist credit; empty when it names no one ("Traditional", "Irish Carol").
-     *
-     * @return list<string>
-     */
-    private function surnames(?string $credit): array
-    {
-        if ($credit === null || preg_match('/\b(trad|traditional|anon|anonymous|unknown|various|spiritual|folk)\b|\bcarol\s*$/i', $credit)) {
-            return [];
-        }
-
-        $withoutNotes = (string) preg_replace('/\([^)]*\)/', ' ', str_replace("'", '', Str::ascii($credit)));
-        $surnames = [];
-
-        foreach (preg_split('/[,\/&;]|\band\b/i', $withoutNotes) ?: [] as $name) {
-            $words = array_values(array_filter(
-                preg_split('/[^a-z]+/', Str::lower($name)) ?: [],
-                fn (string $word): bool => strlen($word) > 1 && ! in_array($word, ['jr', 'sr', 'ii', 'iii'], true),
-            ));
-
-            if ($words !== []) {
-                $surnames[] = $words[count($words) - 1];
-            }
-        }
-
-        return $surnames;
-    }
-
-    /**
-     * Allows one letter's difference in longer names ("Leontovich" / "Leontovych").
-     *
-     * @param  list<string>  $first
-     * @param  list<string>  $second
-     */
-    private function shareName(array $first, array $second): bool
-    {
-        foreach ($first as $a) {
-            foreach ($second as $b) {
-                if ($a === $b || (min(strlen($a), strlen($b)) >= 5 && levenshtein($a, $b) <= 1)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 }
