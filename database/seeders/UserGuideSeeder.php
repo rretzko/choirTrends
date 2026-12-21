@@ -48,7 +48,7 @@ class UserGuideSeeder extends Seeder
             [
                 'title' => 'Programs',
                 'slug' => 'programs',
-                'body' => $this->programs(),
+                'body' => $this->programs()."\n\n".$this->binderView(),
             ],
             [
                 'title' => 'Composers and Arrangers',
@@ -434,6 +434,35 @@ HTML;
 
 <h4>Uploading by Web Address</h4>
 <p>If your concert program is already posted online (for example, on your school's or organization's website), you can paste the web address instead of uploading a file. Just enter the web address in the text area provided, one per line.</p>
+HTML;
+    }
+
+    /**
+     * The Binder View part of the Programs section, for the data migration that adds it to an existing guide.
+     */
+    public function binderView(): string
+    {
+        return <<<'HTML'
+<h4>Binder View</h4>
+<p>Want to look back through your concerts the way you would page through a binder of printed programs? Click <strong>"Binder View"</strong> at the top of the Programs page. The button appears once you have added a program.</p>
+
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#128210;</span>
+    <div><p><strong>Cover</strong> &mdash; Your name, your schools or organizations, how many concerts you have added, and the school years they cover. Click <strong>"Open binder"</strong> to begin.</p></div>
+</div>
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#128196;</span>
+    <div><p><strong>Pages</strong> &mdash; Each concert starts on its own page, most recent first, with its ensembles, songs, composers, and arrangers. A long concert continues on the next page. Click the pencil icon to edit the program.</p></div>
+</div>
+<div class="guide-feature">
+    <span class="guide-feature-icon">&#128073;</span>
+    <div><p><strong>Turning pages</strong> &mdash; Click <strong>"Previous"</strong> and <strong>"Next"</strong>, press the left and right arrow keys, or swipe on a phone or tablet. Click a school-year tab to jump to that year.</p></div>
+</div>
+
+<div class="guide-tip guide-tip-info">
+    <span class="guide-tip-icon">&#128274;</span>
+    <p>Your binder shows only your own programs, and other directors cannot see it. The pages are made from the details saved in ChoirTrends, not from the photo or PDF you uploaded.</p>
+</div>
 HTML;
     }
 

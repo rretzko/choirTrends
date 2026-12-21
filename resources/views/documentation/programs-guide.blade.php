@@ -108,6 +108,36 @@
                 </flux:text>
             </section>
 
+            <section>
+                <flux:heading size="lg">{{ __('Binder View') }}</flux:heading>
+                <flux:text class="mt-2">
+                    {{ __('Click "Binder View" at the top of the Programs page to page through your own concerts like a binder of printed programs, most recent first. The button appears once you have added a program, and other directors cannot see your binder.') }}
+                </flux:text>
+                <div class="mt-4 space-y-3">
+                    <div class="flex items-start gap-3">
+                        <flux:icon name="book-open" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                        <div>
+                            <flux:text class="font-semibold">{{ __('Turning Pages') }}</flux:text>
+                            <flux:text class="text-sm">{{ __('Click "Previous" and "Next", press the left and right arrow keys, or swipe on a phone or tablet.') }}</flux:text>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <flux:icon name="calendar" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                        <div>
+                            <flux:text class="font-semibold">{{ __('School-Year Tabs') }}</flux:text>
+                            <flux:text class="text-sm">{{ __('Click a tab to jump to the most recent concert in that school year.') }}</flux:text>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <flux:icon name="pencil" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                        <div>
+                            <flux:text class="font-semibold">{{ __('Editing') }}</flux:text>
+                            <flux:text class="text-sm">{{ __('Click the pencil icon on a page to edit that program.') }}</flux:text>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
         </div>
     </div>
 </x-layouts.app>
