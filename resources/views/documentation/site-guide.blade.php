@@ -78,10 +78,24 @@
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
+                        <flux:icon name="book-open" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                        <div>
+                            <flux:text class="font-semibold">{{ __("User's Guide") }}</flux:text>
+                            <flux:text class="text-sm">{{ __('Step-by-step help for each part of ChoirTrends. Choose a topic from the contents list, or download the whole guide as a PDF.') }}</flux:text>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
                         <flux:icon name="bug-ant" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                         <div>
                             <flux:text class="font-semibold">{{ __('Feedback') }}</flux:text>
                             <flux:text class="text-sm">{{ __('Hit a bug, have an enhancement suggestion, want to give us a pat on the back, or just make a comment?  Click the Feedback link to contact us directly!') }}</flux:text>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <flux:icon name="light-bulb" variant="outline" class="mt-0.5 size-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                        <div>
+                            <flux:text class="font-semibold">{{ __('Quick Tips') }}</flux:text>
+                            <flux:text class="text-sm">{{ __('Short tips to help you get the most out of ChoirTrends. Click a tip to open it.') }}</flux:text>
                         </div>
                     </div>
                     <div class="flex items-start gap-3">
