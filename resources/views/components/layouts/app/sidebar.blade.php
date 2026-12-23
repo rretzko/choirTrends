@@ -82,6 +82,7 @@
                         <flux:sidebar.item icon="envelope" :href="route('founder.newsletter')" :current="request()->routeIs('founder.newsletter')" wire:navigate>{{ __('Newsletter') }}</flux:sidebar.item>
                         <flux:sidebar.item icon="book-open" :href="route('founder.userGuide')" :current="request()->routeIs('founder.userGuide')" wire:navigate>{{ __("User's Guide") }}</flux:sidebar.item>
                         <flux:sidebar.item icon="users" :href="route('founder.users')" :current="request()->routeIs('founder.users')" wire:navigate>{{ __('Users') }}</flux:sidebar.item>
+                        <flux:sidebar.item icon="document-text" :href="route('founder.userBiography')" :current="request()->routeIs('founder.userBiography')" wire:navigate>{{ __('User Biography') }}</flux:sidebar.item>
                     </flux:sidebar.group>
                 </flux:sidebar.nav>
             @endif

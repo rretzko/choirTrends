@@ -35,10 +35,12 @@ use App\Livewire\Founder\Newsletter;
 use App\Livewire\Founder\QuickTipForm;
 use App\Livewire\Founder\QuickTips;
 use App\Livewire\Founder\SongTitleConflicts;
+use App\Livewire\Founder\UserBiography as FounderUserBiography;
 use App\Livewire\Founder\UserGuideEditor;
 use App\Livewire\Founder\Users;
 use App\Livewire\Programs\Binder;
 use App\Livewire\Settings\Appearance;
+use App\Livewire\Settings\Biography;
 use App\Livewire\Settings\Password;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\TwoFactor;
@@ -160,6 +162,7 @@ Route::middleware(['auth', 'verified', RestrictAssistantToDigitalPrograms::class
         Route::get('issues', Issues::class)->name('founder.issues');
         Route::get('song-title-conflicts', SongTitleConflicts::class)->name('founder.songTitleConflicts');
         Route::get('users', Users::class)->name('founder.users');
+        Route::get('user-biography', FounderUserBiography::class)->name('founder.userBiography');
         Route::get('quick-tips', QuickTips::class)->name('founder.quickTips');
         Route::get('quick-tips/create', QuickTipForm::class)->name('founder.quickTips.create');
         Route::get('quick-tips/{quickTip}/edit', QuickTipForm::class)->name('founder.quickTips.edit');
@@ -176,6 +179,7 @@ Route::middleware(['auth', 'verified', RestrictAssistantToDigitalPrograms::class
     Route::redirect('settings', 'settings/profile');
 
     Route::get('settings/profile', Profile::class)->name('profile.edit');
+    Route::get('settings/biography', Biography::class)->name('biography.edit');
     Route::get('settings/password', Password::class)->name('user-password.edit');
     Route::get('settings/appearance', Appearance::class)->name('appearance.edit');
 

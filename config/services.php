@@ -43,6 +43,8 @@ return [
         'repertoire_search_effort' => env('ANTHROPIC_REPERTOIRE_SEARCH_EFFORT', 'medium'),
         'song_research_model' => env('ANTHROPIC_SONG_RESEARCH_MODEL', 'claude-sonnet-4-6'),
         'repertoire_search_max_web_searches' => env('ANTHROPIC_REPERTOIRE_SEARCH_MAX_WEB_SEARCHES', 3),
+        'biography_model' => env('ANTHROPIC_BIOGRAPHY_MODEL', 'claude-sonnet-5-5'),
+        'biography_max_web_searches' => env('ANTHROPIC_BIOGRAPHY_MAX_WEB_SEARCHES', 3),
     ],
 
     // Defaults are Cloudflare's published "always passes" test keys — safe for local dev,

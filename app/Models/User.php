@@ -22,6 +22,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 /**
  * @property-read Collection<int, Program> $programs
  * @property-read UserPrivacy|null $privacy
+ * @property-read UserBiography|null $biography
  * @property-read Collection<int, QuickTip> $quickTips
  * @property-read Collection<int, School> $schools
  * @property-read Collection<int, SurveyResponse> $surveyResponses
@@ -142,6 +143,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function privacy(): HasOne
     {
         return $this->hasOne(UserPrivacy::class);
+    }
+
+    /** @return HasOne<UserBiography, $this> */
+    public function biography(): HasOne
+    {
+        return $this->hasOne(UserBiography::class);
     }
 
     public function surveyResponses(): HasMany
