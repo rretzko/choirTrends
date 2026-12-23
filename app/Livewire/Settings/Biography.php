@@ -9,6 +9,7 @@ use App\Enums\BiographyVisibility;
 use App\Jobs\GenerateUserBiography;
 use App\Models\User;
 use App\Models\UserBiography;
+use App\Models\UserPrivacy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
@@ -215,6 +216,9 @@ class Biography extends Component
             'hasRevision' => $biography?->revisions()->exists() ?? false,
             'isImpersonating' => $this->isImpersonating(),
             'visibilityOptions' => BiographyVisibility::cases(),
+            'hidesNameOrSchool' => UserPrivacy::query()->where('user_id', $this->user()->id)
+                ->where(fn ($query) => $query->where('name', true)->orWhere('school', true))
+                ->exists(),
         ]);
     }
 

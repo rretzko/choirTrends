@@ -101,6 +101,9 @@
                         <div class="mt-1 flex flex-wrap items-center gap-3 text-sm text-neutral-500 dark:text-neutral-400">
                             <span>{{ $program->event_date->format('M j, Y') }}</span>
                             <span>{{ $displayData[$program->id]['director'] }}</span>
+                            @if ($displayData[$program->id]['hasBiography'])
+                                <flux:button size="xs" variant="subtle" icon="user-circle" wire:click="showDirectorBiography({{ $program->id }})">{{ __('About the Director') }}</flux:button>
+                            @endif
                         </div>
                     </div>
                     @if ($program->user_id === auth()->id())
@@ -199,8 +202,13 @@
                         <td class="whitespace-nowrap px-4 py-2 text-sm text-neutral-500 dark:text-neutral-400">
                             {{ $program->event_date->format('M j, Y') }}
                         </td>
-                        <td class="truncate px-4 py-2 text-sm text-neutral-500 dark:text-neutral-400">
-                            {{ $displayData[$program->id]['director'] }}
+                        <td class="px-4 py-2 text-sm text-neutral-500 dark:text-neutral-400">
+                            <div class="flex min-w-0 items-center gap-2">
+                                <span class="truncate">{{ $displayData[$program->id]['director'] }}</span>
+                                @if ($displayData[$program->id]['hasBiography'])
+                                    <flux:button size="xs" variant="subtle" icon="user-circle" wire:click="showDirectorBiography({{ $program->id }})">{{ __('About the Director') }}</flux:button>
+                                @endif
+                            </div>
                         </td>
                         <td class="whitespace-nowrap px-4 py-2 text-right text-sm">
                             @if ($program->user_id === auth()->id())
@@ -231,6 +239,33 @@
             <flux:pagination :paginator="$programs" />
         </div>
     @endif
+
+    <flux:modal name="about-director" class="max-w-2xl">
+        @if ($directorBiography)
+            <div class="space-y-4">
+                <div>
+                    <flux:heading size="lg">{{ __('About the Director') }}</flux:heading>
+                    <flux:text class="mt-1">{{ $directorBiography->user->name }}</flux:text>
+                </div>
+
+                <div class="space-y-3 text-zinc-700 dark:text-zinc-300 [&_a]:underline [&_ol]:list-decimal [&_ol]:ps-5 [&_ul]:list-disc [&_ul]:ps-5" data-test="director-biography">
+                    {!! $directorBiography->content !!}
+                </div>
+
+                @if ($directorBiography->displayTimestamp())
+                    <flux:text size="sm">
+                        {{ __($directorBiography->timestampLabel()) }}: {{ $directorBiography->displayTimestamp()->timezone(config('app.timezone'))->format('M j, Y') }}
+                    </flux:text>
+                @endif
+
+                <div class="flex justify-end">
+                    <flux:modal.close>
+                        <flux:button variant="ghost">{{ __('Close') }}</flux:button>
+                    </flux:modal.close>
+                </div>
+            </div>
+        @endif
+    </flux:modal>
 
     <flux:modal name="program-details" class="max-w-2xl">
         @if ($selectedProgram)

@@ -66,8 +66,14 @@
 
                 <flux:radio.group wire:model.live="visibility" :label="__('Who can see your biography')" :disabled="$isImpersonating">
                     <flux:radio value="private" :label="__('Only me')" :description="__('Nobody else can read it.')" />
-                    <flux:radio value="members" :label="__('ChoirTrends members')" :description="__('Other signed-in directors on ChoirTrends can read it.')" />
+                    <flux:radio value="members" :label="__('ChoirTrends members')" :description="__('Other signed-in directors can open it from an About the Director button on the Programs page.')" />
                 </flux:radio.group>
+
+                @if ($visibility === 'members' && $hidesNameOrSchool)
+                    <flux:callout icon="information-circle" color="amber">
+                        <flux:callout.text>{{ __('Your name or school is hidden on programs (see Profile), so other directors will not see an About the Director button. Your biography would show both.') }}</flux:callout.text>
+                    </flux:callout>
+                @endif
             @elseif (! $generating && $isImpersonating)
                 <flux:text>{{ __('This user does not have a biography yet.') }}</flux:text>
             @elseif (! $generating && ! $generationError)

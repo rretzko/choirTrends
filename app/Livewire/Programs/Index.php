@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Livewire\Programs;
 
+use App\Enums\BiographyVisibility;
 use App\Enums\SchoolType;
 use App\Livewire\Concerns\ChecksProgramCompliance;
 use App\Models\Ensemble;
 use App\Models\Program;
 use App\Models\School;
+use App\Models\UserBiography;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -34,6 +36,8 @@ class Index extends Component
     public string $sortDirection = 'asc';
 
     public ?Program $selectedProgram = null;
+
+    public ?int $directorBiographyProgramId = null;
 
     /** @var Collection<int, array<string, mixed>> */
     public Collection $songsByEnsemble;
@@ -101,6 +105,22 @@ class Index extends Component
         $this->songsByEnsemble = $this->getSongsByEnsemble();
 
         $this->modal('program-details')->show();
+    }
+
+    /**
+     * Open the "About the Director" pop-over for the director of this program, when they share their biography.
+     */
+    public function showDirectorBiography(int $programId): void
+    {
+        $program = Program::query()->with('user.privacy')->find($programId);
+
+        if ($program === null || $this->sharedBiographyFor($program) === null) {
+            return;
+        }
+
+        $this->directorBiographyProgramId = $program->id;
+
+        $this->modal('about-director')->show();
     }
 
     /**
@@ -211,14 +231,25 @@ class Index extends Component
         /** @var int $currentUserId */
         $currentUserId = Auth::id();
 
-        /** @var array<int, array{school: string, director: string}> $displayData */
+        $sharedBiographyUserIds = UserBiography::query()
+            ->whereIn('user_id', collect($programs->items())->pluck('user_id')->unique())
+            ->where('visibility', BiographyVisibility::Members->value)
+            ->pluck('user_id')
+            ->all();
+
+        /** @var array<int, array{school: string, director: string, hasBiography: bool}> $displayData */
         $displayData = [];
         foreach ($programs as $program) {
             $displayData[$program->id] = [
                 'school' => $this->getDisplaySchool($program, $currentUserId),
                 'director' => $this->getDisplayDirector($program, $currentUserId),
+                'hasBiography' => in_array($program->user_id, $sharedBiographyUserIds, true) && $this->canShowBiographyOf($program),
             ];
         }
+
+        $directorBiographyProgram = $this->directorBiographyProgramId !== null
+            ? Program::query()->with('user.privacy')->find($this->directorBiographyProgramId)
+            : null;
 
         // Load schools for dropdown (respects privacy, independent of schoolFilter)
         $schools = School::query()
@@ -256,6 +287,7 @@ class Index extends Component
             'schoolFilterLabel' => $schoolFilterLabel,
             'schoolTypes' => $schoolTypes,
             'hasOwnPrograms' => Program::query()->where('user_id', $currentUserId)->exists(),
+            'directorBiography' => $directorBiographyProgram !== null ? $this->sharedBiographyFor($directorBiographyProgram) : null,
         ])->layout('components.layouts.app', ['title' => __('Programs')]);
     }
 
@@ -278,6 +310,40 @@ class Index extends Component
                 });
             }
         });
+    }
+
+    /**
+     * The program director's biography, only when they share it with members and this page may show it.
+     */
+    private function sharedBiographyFor(Program $program): ?UserBiography
+    {
+        if (! $this->canShowBiographyOf($program)) {
+            return null;
+        }
+
+        return UserBiography::query()
+            ->where('user_id', $program->user_id)
+            ->where('visibility', BiographyVisibility::Members->value)
+            ->first();
+    }
+
+    /**
+     * A director's own programs always qualify. Another director's need the "All" view, and a director who hides
+     * their name or school on programs is not unmasked by a biography that names both.
+     */
+    private function canShowBiographyOf(Program $program): bool
+    {
+        if ($program->user_id === Auth::id()) {
+            return true;
+        }
+
+        if (! $this->canViewAll()) {
+            return false;
+        }
+
+        $privacy = $program->user->privacy;
+
+        return ! $privacy?->name && ! $privacy?->school;
     }
 
     private function getDisplaySchool(Program $program, int $currentUserId): string
