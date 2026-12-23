@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AddProgramController;
+use App\Http\Controllers\BiographyPdfController;
 use App\Http\Controllers\ComposerController;
 use App\Http\Controllers\DigitalProgramPublicController;
 use App\Http\Controllers\DigitalProgramQrController;
@@ -163,6 +164,7 @@ Route::middleware(['auth', 'verified', RestrictAssistantToDigitalPrograms::class
         Route::get('song-title-conflicts', SongTitleConflicts::class)->name('founder.songTitleConflicts');
         Route::get('users', Users::class)->name('founder.users');
         Route::get('user-biography', FounderUserBiography::class)->name('founder.userBiography');
+        Route::get('user-biography/{user}/pdf', [BiographyPdfController::class, 'forFounder'])->name('founder.userBiography.pdf');
         Route::get('quick-tips', QuickTips::class)->name('founder.quickTips');
         Route::get('quick-tips/create', QuickTipForm::class)->name('founder.quickTips.create');
         Route::get('quick-tips/{quickTip}/edit', QuickTipForm::class)->name('founder.quickTips.edit');
@@ -180,6 +182,7 @@ Route::middleware(['auth', 'verified', RestrictAssistantToDigitalPrograms::class
 
     Route::get('settings/profile', Profile::class)->name('profile.edit');
     Route::get('settings/biography', Biography::class)->name('biography.edit');
+    Route::get('settings/biography/pdf', [BiographyPdfController::class, 'own'])->name('biography.pdf');
     Route::get('settings/password', Password::class)->name('user-password.edit');
     Route::get('settings/appearance', Appearance::class)->name('appearance.edit');
 

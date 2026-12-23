@@ -43,8 +43,8 @@
                         {!! $biography->content !!}
                     </div>
 
-                    @unless ($isImpersonating)
-                        <div class="flex flex-wrap gap-2">
+                    <div class="flex flex-wrap gap-2">
+                        @unless ($isImpersonating)
                             <flux:button icon="pencil-square" wire:click="edit" :disabled="$generating">{{ __('Edit') }}</flux:button>
 
                             <flux:modal.trigger name="confirm-regenerate">
@@ -56,8 +56,10 @@
                                     <flux:button icon="arrow-uturn-left" variant="ghost" :disabled="$generating">{{ __('Restore previous version') }}</flux:button>
                                 </flux:modal.trigger>
                             @endif
-                        </div>
-                    @endunless
+                        @endunless
+
+                        <flux:button icon="arrow-down-tray" variant="ghost" :href="route('biography.pdf')">{{ __('Download PDF') }}</flux:button>
+                    </div>
                 @endif
 
                 <flux:separator variant="subtle" />

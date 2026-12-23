@@ -44,7 +44,10 @@
                 </div>
 
                 @if ($biography)
-                    @include('partials.biography-meta', ['biography' => $biography])
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        @include('partials.biography-meta', ['biography' => $biography])
+                        <flux:button size="sm" icon="arrow-down-tray" variant="ghost" :href="route('founder.userBiography.pdf', $selectedUser)">{{ __('Download PDF') }}</flux:button>
+                    </div>
 
                     <div class="space-y-3 text-zinc-700 dark:text-zinc-300 [&_a]:underline [&_ol]:list-decimal [&_ol]:ps-5 [&_ul]:list-disc [&_ul]:ps-5" data-test="biography-content">
                         {!! $biography->content !!}
