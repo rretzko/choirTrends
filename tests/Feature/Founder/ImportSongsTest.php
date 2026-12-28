@@ -83,3 +83,19 @@ test('choosing a new file clears the last report', function () {
         ->set('csvFile', songUpload("Title,Composer,Arranger,Voicing\nJoy,Hans Bridger Heruth,,TTBB\n"))
         ->assertSet('report', []);
 });
+
+test('a file with characters that are not UTF-8 is checked and imported without breaking the page', function () {
+    $csv = "Title,Composer,Arranger,Voicing\nConvidando est la noche,Juan Garcia de Z\x82spedes,Eugene Rogers,TTBB\nCindy,Alice Parker,,TTBB\n";
+
+    Livewire::actingAs($this->founder)->test(ImportSongs::class)
+        ->set('csvFile', songUpload($csv))
+        ->call('check')
+        ->assertOk()
+        ->assertSee('unreadable characters')
+        ->assertSee('Juan Garcia de Z?spedes')
+        ->call('import')
+        ->assertOk()
+        ->assertSee('1 songs added to the catalog');
+
+    expect(SongTitle::query()->pluck('song_title')->all())->toBe(['Cindy']);
+});

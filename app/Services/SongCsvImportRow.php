@@ -26,6 +26,7 @@ final class SongCsvImportRow
         public string $status = self::ADDED,
         public string $note = '',
         public ?int $songTitleId = null,
+        public readonly ?string $unreadableField = null,
     ) {}
 
     /**

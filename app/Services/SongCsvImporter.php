@@ -36,8 +36,14 @@ class SongCsvImporter
     /** @var array<string, Artist> lower-cased trimmed name => artist */
     private array $artistsByName = [];
 
-    /** @var Collection<int, SongTitle> */
-    private Collection $catalog;
+    /** @var array<string, SongTitle> exact key => catalog song */
+    private array $catalogByKey = [];
+
+    /** @var list<array{song: SongTitle, title: string, composer: string, arranger: string}> loose keys, worked out once */
+    private array $catalogLoose = [];
+
+    /** @var list<array{name: string, key: string, loose: string}> */
+    private array $artistNames = [];
 
     public function __construct(
         private ArtistNameParser $artistNameParser = new ArtistNameParser,
@@ -96,14 +102,27 @@ class SongCsvImporter
             }
 
             $cells = str_getcsv($line, ',', '"', '');
-            $cell = fn (string $name): string => trim((string) ($cells[$columns[$name]] ?? ''));
+            $unreadableField = null;
+            $values = [];
+
+            foreach (self::REQUIRED_HEADERS as $name) {
+                $value = trim((string) ($cells[$columns[$name]] ?? ''));
+
+                if (! mb_check_encoding($value, 'UTF-8') || str_contains($value, "\u{FFFD}")) {
+                    $unreadableField ??= $name;
+                    $value = mb_scrub($value, 'UTF-8');
+                }
+
+                $values[$name] = $value;
+            }
 
             $rows[] = new SongCsvImportRow(
                 line: $index + 2,
-                title: $this->collapseSpaces($cell('title')),
-                composer: $this->collapseSpaces($cell('composer')),
-                arranger: $this->collapseSpaces($cell('arranger')),
-                voicing: $cell('voicing'),
+                title: $this->collapseSpaces($values['title']),
+                composer: $this->collapseSpaces($values['composer']),
+                arranger: $this->collapseSpaces($values['arranger']),
+                voicing: $values['voicing'],
+                unreadableField: $unreadableField,
             );
         }
 
@@ -116,7 +135,27 @@ class SongCsvImporter
             ->keyBy(fn (Artist $artist): string => $this->nameKey((string) $artist->artist_name))
             ->all();
 
-        $this->catalog = SongTitle::query()->with(['composer:id,artist_name', 'arranger:id,artist_name'])->get();
+        $this->artistNames = array_map(fn (Artist $artist): array => [
+            'name' => (string) $artist->artist_name,
+            'key' => $this->nameKey((string) $artist->artist_name),
+            'loose' => $this->looseName((string) $artist->artist_name),
+        ], array_values($this->artistsByName));
+
+        $this->catalogByKey = [];
+        $this->catalogLoose = [];
+
+        SongTitle::query()->with(['composer:id,artist_name', 'arranger:id,artist_name'])->orderBy('id')->each(function (SongTitle $song): void {
+            $composer = (string) $song->composer?->artist_name;
+            $arranger = (string) $song->arranger?->artist_name;
+
+            $this->catalogByKey[$this->exactKey((string) $song->song_title, $composer, $arranger)] ??= $song;
+            $this->catalogLoose[] = [
+                'song' => $song,
+                'title' => $this->looseTitle((string) $song->song_title),
+                'composer' => $composer === '' ? '' : $this->looseName($composer),
+                'arranger' => $arranger === '' ? '' : $this->looseName($arranger),
+            ];
+        });
     }
 
     /**
@@ -155,7 +194,7 @@ class SongCsvImporter
             $seen[$key] = $row;
             $seenLoosely[$this->looseKey($row)] = $row;
 
-            $existing = $this->catalog->first(fn (SongTitle $song): bool => $this->exactKey((string) $song->song_title, (string) $song->composer?->artist_name, (string) $song->arranger?->artist_name) === $key);
+            $existing = $this->catalogByKey[$key] ?? null;
 
             if ($existing !== null) {
                 $row->status = SongCsvImportRow::IN_CATALOG;
@@ -177,10 +216,8 @@ class SongCsvImporter
      */
     private function problemWith(SongCsvImportRow $row, Collection $fileNames): ?string
     {
-        foreach (['title' => $row->title, 'composer' => $row->composer, 'arranger' => $row->arranger, 'voicing' => $row->voicing] as $field => $value) {
-            if (! mb_check_encoding($value, 'UTF-8') || str_contains($value, "\u{FFFD}")) {
-                return "The {$field} has unreadable characters. Save the file as \"CSV UTF-8\" and check the accents.";
-            }
+        if ($row->unreadableField !== null) {
+            return "The {$row->unreadableField} has unreadable characters. Save the file as \"CSV UTF-8\" and check the accents.";
         }
 
         if ($row->title === '') {
@@ -232,19 +269,20 @@ class SongCsvImporter
         $key = $this->nameKey($name);
         $loose = $this->looseName($name);
 
-        $candidates = collect(array_keys($this->artistsByName))
-            ->map(fn (string $artistKey): string => (string) $this->artistsByName[$artistKey]->artist_name)
-            ->merge($fileNames);
+        $candidates = [
+            ...$this->artistNames,
+            ...$fileNames->map(fn (string $fileName): array => ['name' => $fileName, 'key' => $this->nameKey($fileName), 'loose' => $this->looseName($fileName)])->all(),
+        ];
 
         foreach ($candidates as $candidate) {
-            if ($this->nameKey($candidate) === $key) {
+            if ($candidate['key'] === $key) {
                 continue;
             }
 
-            $otherLoose = $this->looseName($candidate);
+            $otherLoose = $candidate['loose'];
 
-            if ($otherLoose === $loose || (min(strlen($loose), strlen($otherLoose)) >= 8 && levenshtein($loose, $otherLoose) <= 2)) {
-                return $candidate;
+            if ($otherLoose === $loose || (min(strlen($loose), strlen($otherLoose)) >= 8 && abs(strlen($loose) - strlen($otherLoose)) <= 2 && levenshtein($loose, $otherLoose) <= 2)) {
+                return $candidate['name'];
             }
         }
 
@@ -254,27 +292,24 @@ class SongCsvImporter
     private function similarCatalogSong(SongCsvImportRow $row): ?SongTitle
     {
         $looseTitle = $this->looseTitle($row->title);
+        $composer = $row->composer === '' ? '' : $this->looseName($row->composer);
+        $arranger = $row->arranger === '' ? '' : $this->looseName($row->arranger);
 
-        return $this->catalog->first(function (SongTitle $song) use ($row, $looseTitle): bool {
-            if (! $this->sameCredit($row->composer, (string) $song->composer?->artist_name)
-                || ! $this->sameCredit($row->arranger, (string) $song->arranger?->artist_name, allowMissing: true)) {
-                return false;
+        foreach ($this->catalogLoose as $entry) {
+            if ($entry['composer'] !== $composer
+                || ($arranger !== '' && $entry['arranger'] !== '' && $entry['arranger'] !== $arranger)) {
+                continue;
             }
 
-            $otherTitle = $this->looseTitle((string) $song->song_title);
+            $otherTitle = $entry['title'];
 
-            return $otherTitle === $looseTitle
-                || (min(strlen($looseTitle), strlen($otherTitle)) >= 10 && levenshtein($looseTitle, $otherTitle) <= 2);
-        });
-    }
-
-    private function sameCredit(string $first, string $second, bool $allowMissing = false): bool
-    {
-        if ($first === '' || $second === '') {
-            return $first === $second || $allowMissing;
+            if ($otherTitle === $looseTitle
+                || (min(strlen($looseTitle), strlen($otherTitle)) >= 10 && levenshtein($looseTitle, $otherTitle) <= 2)) {
+                return $entry['song'];
+            }
         }
 
-        return $this->looseName($first) === $this->looseName($second);
+        return null;
     }
 
     private function repeatOf(SongCsvImportRow $row, SongCsvImportRow $first): void

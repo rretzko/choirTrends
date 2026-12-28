@@ -198,3 +198,10 @@ test('an imported song becomes performed once a director adds it in a program', 
 
     expect(SongTitle::query()->sole()->origin)->toBe(SongTitleOrigin::Performed);
 });
+
+test('unreadable characters are replaced in the report so it can be shown', function () {
+    $rows = importSongs(songCsv("Convidando,Juan Garcia de Z\x82spedes,,TTBB"), dryRun: true);
+
+    expect($rows[2]->composer)->toBe('Juan Garcia de Z?spedes')
+        ->and(json_encode($rows[2]->toArray(), JSON_THROW_ON_ERROR))->toBeString();
+});
