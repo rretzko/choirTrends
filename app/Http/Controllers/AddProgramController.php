@@ -308,7 +308,7 @@ class AddProgramController extends Controller
                                 'arranger_id' => $arrangerId,
                             ]);
 
-                            if ($songTitle->origin === SongTitleOrigin::AiDiscovered) {
+                            if ($songTitle->origin !== SongTitleOrigin::Performed) {
                                 $songTitle->update(['origin' => SongTitleOrigin::Performed]);
                             }
 

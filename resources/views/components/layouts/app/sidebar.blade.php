@@ -78,6 +78,7 @@
                         <flux:sidebar.item icon="key" :href="route('founder.changeUserPassword')" :current="request()->routeIs('founder.changeUserPassword')" wire:navigate>{{ __('Change User Password!') }}</flux:sidebar.item>
                         <flux:sidebar.item icon="clipboard-document-list" :href="route('founder.issues')" :current="request()->routeIs('founder.issues')" wire:navigate>{{ __('Issues') }}</flux:sidebar.item>
                         <flux:sidebar.item icon="magnifying-glass" :href="route('founder.songTitleConflicts')" :current="request()->routeIs('founder.songTitleConflicts')" wire:navigate>{{ __('Song Title Conflicts') }}</flux:sidebar.item>
+                        <flux:sidebar.item icon="arrow-up-tray" :href="route('founder.importSongs')" :current="request()->routeIs('founder.importSongs')" wire:navigate>{{ __('Import Songs') }}</flux:sidebar.item>
                         <flux:sidebar.item icon="light-bulb" :href="route('founder.quickTips')" :current="request()->routeIs('founder.quickTips')" wire:navigate>{{ __('Quick Tips') }}</flux:sidebar.item>
                         <flux:sidebar.item icon="envelope" :href="route('founder.newsletter')" :current="request()->routeIs('founder.newsletter')" wire:navigate>{{ __('Newsletter') }}</flux:sidebar.item>
                         <flux:sidebar.item icon="book-open" :href="route('founder.userGuide')" :current="request()->routeIs('founder.userGuide')" wire:navigate>{{ __("User's Guide") }}</flux:sidebar.item>

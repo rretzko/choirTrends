@@ -31,6 +31,7 @@ use App\Livewire\Founder\CreateProgram;
 use App\Livewire\Founder\Dashboard;
 use App\Livewire\Founder\Duplicates;
 use App\Livewire\Founder\ImpersonateUser;
+use App\Livewire\Founder\ImportSongs;
 use App\Livewire\Founder\Issues;
 use App\Livewire\Founder\Newsletter;
 use App\Livewire\Founder\QuickTipForm;
@@ -164,6 +165,7 @@ Route::middleware(['auth', 'verified', RestrictAssistantToDigitalPrograms::class
         Route::get('song-title-conflicts', SongTitleConflicts::class)->name('founder.songTitleConflicts');
         Route::get('users', Users::class)->name('founder.users');
         Route::get('user-biography', FounderUserBiography::class)->name('founder.userBiography');
+        Route::get('import-songs', ImportSongs::class)->name('founder.importSongs');
         Route::get('user-biography/{user}/pdf', [BiographyPdfController::class, 'forFounder'])->name('founder.userBiography.pdf');
         Route::get('quick-tips', QuickTips::class)->name('founder.quickTips');
         Route::get('quick-tips/create', QuickTipForm::class)->name('founder.quickTips.create');
