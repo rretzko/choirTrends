@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
@@ -12,6 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ChangeUserPassword extends Component
 {
+    use EnsuresFounder;
+
     public int|string $userId = '';
 
     public function save(): void

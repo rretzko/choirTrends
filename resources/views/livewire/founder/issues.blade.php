@@ -148,11 +148,13 @@
                     @if ($selectedFeedback->file_path)
                         <div>
                             <flux:text class="mb-2 font-medium text-neutral-500 dark:text-neutral-400">{{ __('Attached File') }}</flux:text>
-                            @if (Str::endsWith($selectedFeedback->file_path, ['.jpg', '.jpeg', '.png', '.gif', '.webp']))
-                                <img src="{{ Storage::disk('s3')->url($selectedFeedback->file_path) }}" alt="{{ __('Attached image') }}" class="max-h-64 rounded-lg" />
+                            @if (\App\Http\Controllers\FeedbackAttachmentController::isImage($selectedFeedback->file_path))
+                                <a href="{{ route('founder.feedback.attachment', $selectedFeedback) }}" target="_blank" rel="noopener">
+                                    <img src="{{ route('founder.feedback.attachment', $selectedFeedback) }}" alt="{{ __('Attached image') }}" class="max-h-64 rounded-lg" />
+                                </a>
                             @else
-                                <a href="{{ Storage::disk('s3')->url($selectedFeedback->file_path) }}" target="_blank" class="text-blue-600 hover:underline dark:text-blue-400">
-                                    {{ __('View attached file') }}
+                                <a href="{{ route('founder.feedback.attachment', $selectedFeedback) }}" class="text-blue-600 hover:underline dark:text-blue-400">
+                                    {{ __('Download attached file') }}
                                 </a>
                             @endif
                         </div>

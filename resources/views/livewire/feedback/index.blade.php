@@ -55,7 +55,7 @@
 
             <flux:field>
                 <flux:label>{{ __('Upload File or Image') }}</flux:label>
-                <flux:input type="file" wire:model="file" />
+                <flux:input type="file" wire:model="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx" />
                 <flux:error name="file" />
                 @if ($file)
                     <flux:text class="mt-1 text-sm text-neutral-500">{{ $file->getClientOriginalName() }}</flux:text>
@@ -172,7 +172,7 @@
                                         </div>
 
                                         <div>
-                                            <flux:input type="file" wire:model="editFile" />
+                                            <flux:input type="file" wire:model="editFile" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx" />
                                             <flux:error name="editFile" />
                                             @if ($feedback->file_path && ! $editFile)
                                                 <flux:text class="mt-1 text-xs text-neutral-500">{{ __('Current file attached. Upload a new file to replace it.') }}</flux:text>
@@ -285,7 +285,7 @@
                                 </div>
                                 <flux:textarea wire:model="editBody" rows="3" />
                                 <flux:error name="editBody" />
-                                <flux:input type="file" wire:model="editFile" />
+                                <flux:input type="file" wire:model="editFile" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx" />
                                 <flux:error name="editFile" />
                                 <div class="flex items-center gap-2">
                                     <flux:button wire:click="saveEdit" variant="primary" size="sm">{{ __('Save') }}</flux:button>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Livewire\Founder\ChangeUserPassword;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -78,9 +79,8 @@ test('non-founder cannot reset a user password', function () {
     $user = User::factory()->withoutTwoFactor()->create();
     $target = User::factory()->withoutTwoFactor()->create();
 
-    Livewire::actingAs($user)
-        ->test(ChangeUserPassword::class)
-        ->set('userId', $target->id)
+    founderPageUsedBy($user, ChangeUserPassword::class, fn (Testable $page) => $page
+        ->set('userId', $target->id))
         ->call('save')
         ->assertForbidden();
 });

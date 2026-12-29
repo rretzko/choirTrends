@@ -13,6 +13,7 @@ use App\Models\SongTitleTag;
 use App\Models\User;
 use App\Models\UserLogin;
 use App\Models\UserPrivacy;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -551,8 +552,7 @@ test('non-founder cannot edit an artist', function () {
 
     $artist = Artist::factory()->create(['artist_name' => 'Test Artist']);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class)
         ->call('editArtist', $artist->id)
         ->assertForbidden();
 });
@@ -562,10 +562,9 @@ test('non-founder cannot update an artist', function () {
 
     $artist = Artist::factory()->create(['artist_name' => 'Test Artist']);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class, fn (Testable $page) => $page
         ->set('editingArtistId', $artist->id)
-        ->set('editArtistName', 'Hacked')
+        ->set('editArtistName', 'Hacked'))
         ->call('updateArtist')
         ->assertForbidden();
 });
@@ -578,8 +577,7 @@ test('non-founder cannot merge schools', function () {
     $schoolA = School::factory()->create(['school_name' => 'Test School', 'postal_code' => '11111']);
     $schoolB = School::factory()->create(['school_name' => 'Test School', 'postal_code' => '22222']);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class)
         ->call('mergeSchools', $schoolA->id, (string) $schoolB->id)
         ->assertForbidden();
 });
@@ -590,8 +588,7 @@ test('non-founder cannot merge artists', function () {
     $artistA = Artist::factory()->create(['artist_name' => 'Test Artist']);
     $artistB = Artist::factory()->create(['artist_name' => 'test artist']);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class)
         ->call('mergeArtists', $artistA->id, (string) $artistB->id)
         ->assertForbidden();
 });
@@ -605,8 +602,7 @@ test('non-founder cannot merge song titles', function () {
     $songA = SongTitle::factory()->create(['song_title' => 'Test Song', 'composer_id' => $composerA->id, 'arranger_id' => null]);
     $songB = SongTitle::factory()->create(['song_title' => 'Test Song', 'composer_id' => $composerB->id, 'arranger_id' => null]);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class)
         ->call('mergeSongTitles', $songA->id, (string) $songB->id)
         ->assertForbidden();
 });
@@ -617,10 +613,9 @@ test('non-founder cannot call manual merge', function () {
     $schoolA = School::factory()->create(['school_name' => 'Test School A']);
     $schoolB = School::factory()->create(['school_name' => 'Test School B']);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class, fn (Testable $page) => $page
         ->set('keeperId', $schoolA->id)
-        ->set('duplicateId', $schoolB->id)
+        ->set('duplicateId', $schoolB->id))
         ->call('manualMerge')
         ->assertForbidden();
 });
@@ -759,8 +754,7 @@ test('non-founder cannot edit a song', function () {
 
     $song = SongTitle::factory()->create(['song_title' => 'Test Song']);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class)
         ->call('editSong', $song->id)
         ->assertForbidden();
 });
@@ -770,10 +764,9 @@ test('non-founder cannot update a song', function () {
 
     $song = SongTitle::factory()->create(['song_title' => 'Test Song']);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class, fn (Testable $page) => $page
         ->set('editingSongId', $song->id)
-        ->set('editSongName', 'Hacked')
+        ->set('editSongName', 'Hacked'))
         ->call('updateSong')
         ->assertForbidden();
 });
@@ -802,8 +795,7 @@ test('non-founder cannot remove a song', function () {
 
     $song = SongTitle::factory()->create(['song_title' => 'Test Song']);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class)
         ->call('removeSong', $song->id)
         ->assertForbidden();
 });
@@ -1002,8 +994,7 @@ test('non-founder cannot merge users', function () {
     $userA = User::factory()->withoutTwoFactor()->create(['name' => 'User A']);
     $userB = User::factory()->withoutTwoFactor()->create(['name' => 'User B']);
 
-    Livewire::actingAs($user)
-        ->test(Duplicates::class)
+    founderPageUsedBy($user, Duplicates::class)
         ->call('mergeUsers', $userA->id, (string) $userB->id)
         ->assertForbidden();
 });

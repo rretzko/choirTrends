@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Founder;
 
 use App\Enums\FeedbackStatus;
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\Feedback;
 use App\Models\FeedbackComment;
 use App\Models\FeedbackEffort;
@@ -17,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Issues extends Component
 {
+    use EnsuresFounder;
+
     // Filters
     public string $filterType = '';
 

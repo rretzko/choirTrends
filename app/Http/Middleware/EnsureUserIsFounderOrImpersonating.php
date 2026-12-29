@@ -12,7 +12,7 @@ class EnsureUserIsFounderOrImpersonating
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user()->isFounder() && ! $request->session()->has('impersonating_from')) {
+        if (! ($request->user()?->isFounder() ?? false) && ! $request->session()->has('impersonating_from')) {
             abort(403);
         }
 

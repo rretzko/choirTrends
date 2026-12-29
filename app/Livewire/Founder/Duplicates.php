@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\Artist;
 use App\Models\Ensemble;
 use App\Models\School;
@@ -20,6 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Duplicates extends Component
 {
+    use EnsuresFounder;
     use WithPagination;
 
     public string $activeTab = 'schools';

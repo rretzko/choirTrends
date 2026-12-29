@@ -12,7 +12,7 @@ class EnsureUserIsFounder
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user()->isFounder()) {
+        if (! ($request->user()?->isFounder() ?? false)) {
             abort(403);
         }
 

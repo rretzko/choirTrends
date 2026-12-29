@@ -231,6 +231,11 @@ class ProcessProgram implements ShouldQueue
             'error' => $exception?->getMessage(),
         ]);
 
+        // The upload is kept through retries; once the job has given up it is no longer needed.
+        if ($this->filePath !== '' && Storage::exists($this->filePath)) {
+            Storage::delete($this->filePath);
+        }
+
         cache()->put(
             "program_analysis_{$this->userId}",
             [

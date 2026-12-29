@@ -7,6 +7,7 @@ namespace App\Livewire\Programs;
 use App\Enums\AuthorshipType;
 use App\Enums\DifficultyLevel;
 use App\Enums\EnsembleType;
+use App\Enums\SongTitleOrigin;
 use App\Enums\VideoVisibility;
 use App\Models\Artist;
 use App\Models\DigitalProgram;
@@ -485,6 +486,10 @@ class Edit extends Component
                         'composer_id' => $composerId,
                         'arranger_id' => $arrangerId,
                     ]);
+
+                    if ($songTitle->origin !== SongTitleOrigin::Performed) {
+                        $songTitle->update(['origin' => SongTitleOrigin::Performed]);
+                    }
 
                     $notes = trim((string) ($songData['notes'] ?? ''));
                     $videoPath = $songData['videoPath'] ?? null;

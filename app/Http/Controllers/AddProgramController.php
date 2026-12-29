@@ -18,6 +18,7 @@ use App\Models\SongTitle;
 use App\Services\ArtistNameParser;
 use App\Services\SongTitleUserDataService;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -156,7 +157,7 @@ class AddProgramController extends Controller
             return redirect()
                 ->back()
                 ->withInput()
-                ->withErrors(['error' => $e->getMessage()]);
+                ->withErrors(['error' => __('Your program could not be uploaded. Please try again, or choose the file again.')]);
         }
     }
 
@@ -362,15 +363,26 @@ class AddProgramController extends Controller
                     ]);
             }
 
-            return redirect()
-                ->back()
-                ->withInput()
-                ->withErrors(['error' => 'Failed to save program: '.$e->getMessage()]);
-        } catch (\Exception $e) {
-            return redirect()
-                ->back()
-                ->withInput()
-                ->withErrors(['error' => 'Failed to save program: '.$e->getMessage()]);
+            return $this->saveFailed($request, $e);
+        } catch (\Throwable $e) {
+            return $this->saveFailed($request, $e);
         }
+    }
+
+    /**
+     * Details of a failed save (database messages, ids) go to the log, not to the director.
+     */
+    private function saveFailed(Request $request, \Throwable $e): RedirectResponse
+    {
+        Log::error('AddProgramController confirm failed', [
+            'user_id' => $request->user()->id,
+            'error' => $e->getMessage(),
+            'exception_class' => get_class($e),
+        ]);
+
+        return redirect()
+            ->back()
+            ->withInput()
+            ->withErrors(['error' => __('Your program could not be saved. Please try again; if it keeps happening, let us know through Feedback.')]);
     }
 }

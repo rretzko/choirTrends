@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Concerns;
 
 use App\Enums\EnsembleType;
+use App\Enums\SongTitleOrigin;
 use App\Models\Artist;
 use App\Models\DigitalProgram;
 use App\Models\DigitalProgramHonor;
@@ -14,6 +15,7 @@ use App\Models\Ensemble;
 use App\Models\Program;
 use App\Models\SongTitle;
 use App\Models\UserSongLyrics;
+use App\Services\ArtistNameParser;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -617,25 +619,11 @@ trait HasDigitalProgramState
                     continue;
                 }
 
-                $composerId = null;
-                $composerName = trim($songData['composer'] ?? '');
-
-                if ($composerName !== '') {
-                    $artist = Artist::firstOrCreate(['artist_name' => $composerName]);
-                    $composerId = $artist->id;
-                }
-
-                $arrangerId = null;
-                $arrangerName = trim($songData['arranger'] ?? '');
-
-                if ($arrangerName !== '') {
-                    $artist = Artist::firstOrCreate(['artist_name' => $arrangerName]);
-                    $arrangerId = $artist->id;
-                }
-
-                $songTitle = SongTitle::firstOrCreate(
-                    ['song_title' => $title],
-                    ['composer_id' => $composerId, 'arranger_id' => $arrangerId]
+                $songTitle = $this->resolveWizardSongTitle(
+                    $songData['songTitleId'] ?? null,
+                    $title,
+                    trim($songData['composer'] ?? ''),
+                    trim($songData['arranger'] ?? ''),
                 );
 
                 $syncData[$songTitle->id] = [
@@ -663,6 +651,53 @@ trait HasDigitalProgramState
                 'program_notes' => $data['program_notes'],
             ]);
         }
+    }
+
+    /**
+     * The catalog song for a row: the song already on the program when the row is unchanged, otherwise the song
+     * with this title, composer and arranger (created if needed), so another composer's piece with the same title
+     * is never attached by mistake.
+     */
+    protected function resolveWizardSongTitle(mixed $songTitleId, string $title, string $composerName, string $arrangerName): SongTitle
+    {
+        if (is_numeric($songTitleId)) {
+            $existing = SongTitle::with(['composer', 'arranger'])->find((int) $songTitleId);
+
+            if ($existing !== null
+                && $existing->song_title === $title
+                && ($existing->composer->artist_name ?? '') === $composerName
+                && ($existing->arranger->artist_name ?? '') === $arrangerName) {
+                return $this->markPerformed($existing);
+            }
+        }
+
+        $songTitle = SongTitle::firstOrCreate([
+            'song_title' => $title,
+            'composer_id' => $this->artistIdFor($composerName),
+            'arranger_id' => $this->artistIdFor($arrangerName),
+        ]);
+
+        return $this->markPerformed($songTitle);
+    }
+
+    private function artistIdFor(string $name): ?int
+    {
+        if ($name === '') {
+            return null;
+        }
+
+        $parsed = (new ArtistNameParser)->parse($name);
+
+        return Artist::firstOrCreate(['artist_name' => $parsed['artist_name']], $parsed)->id;
+    }
+
+    private function markPerformed(SongTitle $songTitle): SongTitle
+    {
+        if ($songTitle->origin !== SongTitleOrigin::Performed) {
+            $songTitle->update(['origin' => SongTitleOrigin::Performed]);
+        }
+
+        return $songTitle;
     }
 
     protected function saveHonorsAndRosters(int $digitalProgramId): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Livewire\Founder\ImpersonateUser;
 use App\Models\User;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -86,9 +87,8 @@ test('non-founder cannot impersonate', function () {
     $user = User::factory()->withoutTwoFactor()->create();
     $target = User::factory()->withoutTwoFactor()->create();
 
-    Livewire::actingAs($user)
-        ->test(ImpersonateUser::class)
-        ->set('userId', $target->id)
+    founderPageUsedBy($user, ImpersonateUser::class, fn (Testable $page) => $page
+        ->set('userId', $target->id))
         ->call('impersonate')
         ->assertForbidden();
 });

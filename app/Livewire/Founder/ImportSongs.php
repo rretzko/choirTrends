@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Services\SongCsvImporter;
 use App\Services\SongCsvImportRow;
 use Illuminate\View\View;
@@ -17,6 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ImportSongs extends Component
 {
+    use EnsuresFounder;
     use WithFileUploads;
 
     /** @var TemporaryUploadedFile|null */

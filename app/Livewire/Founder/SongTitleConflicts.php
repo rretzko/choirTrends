@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\SongTitle;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -15,6 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SongTitleConflicts extends Component
 {
+    use EnsuresFounder;
     use WithPagination;
 
     /**

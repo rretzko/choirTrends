@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -119,10 +120,9 @@ test('duplicate email is rejected', function () {
 test('non-founder cannot use the component', function () {
     $user = User::factory()->withoutTwoFactor()->create();
 
-    Livewire::actingAs($user)
-        ->test(CreateUser::class)
+    founderPageUsedBy($user, CreateUser::class, fn (Testable $page) => $page
         ->set('name', 'Jane Doe')
-        ->set('email', 'jane@example.com')
+        ->set('email', 'jane@example.com'))
         ->call('save')
         ->assertForbidden();
 });

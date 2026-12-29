@@ -5,6 +5,7 @@ use App\Http\Controllers\BiographyPdfController;
 use App\Http\Controllers\ComposerController;
 use App\Http\Controllers\DigitalProgramPublicController;
 use App\Http\Controllers\DigitalProgramQrController;
+use App\Http\Controllers\FeedbackAttachmentController;
 use App\Http\Controllers\FounderAddProgramController;
 use App\Http\Controllers\PublicStatsController;
 use App\Http\Controllers\QuickTipUnsubscribeController;
@@ -164,6 +165,7 @@ Route::middleware(['auth', 'verified', RestrictAssistantToDigitalPrograms::class
         Route::get('impersonate', ImpersonateUser::class)->name('founder.impersonate');
         Route::get('duplicates', Duplicates::class)->name('founder.duplicates');
         Route::get('issues', Issues::class)->name('founder.issues');
+        Route::get('feedback/{feedback}/attachment', FeedbackAttachmentController::class)->name('founder.feedback.attachment');
         Route::get('song-title-conflicts', SongTitleConflicts::class)->name('founder.songTitleConflicts');
         Route::get('users', Users::class)->name('founder.users');
         Route::get('user-biography', FounderUserBiography::class)->name('founder.userBiography');

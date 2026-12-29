@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\School;
 use App\Models\User;
 use Illuminate\Support\Facades\Password;
@@ -14,6 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CreateUser extends Component
 {
+    use EnsuresFounder;
+
     public string $name = '';
 
     public string $email = '';

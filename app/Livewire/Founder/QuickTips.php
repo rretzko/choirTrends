@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Mail\QuickTipEmail;
 use App\Models\QuickTip;
 use App\Models\User;
@@ -15,6 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class QuickTips extends Component
 {
+    use EnsuresFounder;
+
     public ?int $viewingTipId = null;
 
     public ?int $deletingTipId = null;

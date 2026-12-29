@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureUserIsFounder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +25,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Livewire re-runs these route middleware on every update request, not only on the first page load
+        Livewire::addPersistentMiddleware([
+            EnsureUserIsFounder::class,
+        ]);
+
         // Configure queue rate limiter for program processing
         // Limit to 2 jobs per minute to stay under Claude API's 30K tokens/minute limit
         RateLimiter::for('program-processing', function (object $job) {

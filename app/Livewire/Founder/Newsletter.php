@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Mail\Newsletter as NewsletterMailable;
 use App\Models\Newsletter as NewsletterModel;
 use App\Models\User;
@@ -15,6 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Newsletter extends Component
 {
+    use EnsuresFounder;
+
     public ?int $newsletterId = null;
 
     public string $subject = '';

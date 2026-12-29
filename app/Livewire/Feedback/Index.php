@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Feedback;
 
 use App\Enums\FeedbackType;
+use App\Http\Controllers\FeedbackAttachmentController;
 use App\Mail\FeedbackSubmitted;
 use App\Models\Feedback;
 use App\Models\FeedbackComment;
@@ -80,7 +81,7 @@ class Index extends Component
         $this->validate([
             'type' => ['required', 'in:Bug,Enhancement,Kudo,Comment'],
             'body' => ['required', 'string', 'min:5'],
-            'file' => ['nullable', 'file', 'max:5120'],
+            'file' => ['nullable', 'file', 'max:5120', 'extensions:'.implode(',', FeedbackAttachmentController::ALLOWED_EXTENSIONS)],
             'fromPage' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -164,7 +165,7 @@ class Index extends Component
         $this->validate([
             'editType' => ['required', 'in:Bug,Enhancement,Kudo,Comment'],
             'editBody' => ['required', 'string', 'min:5'],
-            'editFile' => ['nullable', 'file', 'max:5120'],
+            'editFile' => ['nullable', 'file', 'max:5120', 'extensions:'.implode(',', FeedbackAttachmentController::ALLOWED_EXTENSIONS)],
         ]);
 
         $data = [

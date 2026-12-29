@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\School;
 use App\Models\User;
 use App\Models\UserLogin;
@@ -15,6 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Dashboard extends Component
 {
+    use EnsuresFounder;
+
     public bool $showProgramModal = false;
 
     #[Computed]

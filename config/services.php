@@ -47,11 +47,12 @@ return [
         'biography_max_web_searches' => env('ANTHROPIC_BIOGRAPHY_MAX_WEB_SEARCHES', 3),
     ],
 
-    // Defaults are Cloudflare's published "always passes" test keys — safe for local dev,
-    // must be overridden with real keys in production. https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+    // Outside production the defaults are Cloudflare's "always passes" test keys, for local development.
+    // Production has no default: without real keys every check fails (and is logged) instead of passing.
+    // https://developers.cloudflare.com/turnstile/troubleshooting/testing/
     'turnstile' => [
-        'site_key' => env('TURNSTILE_SITE_KEY', '1x00000000000000000000AA'),
-        'secret_key' => env('TURNSTILE_SECRET_KEY', '1x0000000000000000000000000000000AA'),
+        'site_key' => env('TURNSTILE_SITE_KEY', env('APP_ENV', 'production') === 'production' ? null : '1x00000000000000000000AA'),
+        'secret_key' => env('TURNSTILE_SECRET_KEY', env('APP_ENV', 'production') === 'production' ? null : '1x0000000000000000000000000000000AA'),
     ],
 
     'repertoire_search' => [

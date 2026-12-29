@@ -5,6 +5,8 @@ use App\Models\School;
 use App\Models\SongTitle;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /*
@@ -71,4 +73,21 @@ function performAtNewSchool(array $songs, array $schoolAttributes = [], array $p
     }
 
     return $program;
+}
+
+/**
+ * A Founder page opened by the Founder, then used by someone else in the same browser
+ * (for example an old tab after impersonating): every later action must be refused.
+ */
+function founderPageUsedBy(User $user, string $component, ?Closure $fillInAsFounder = null): Testable
+{
+    $page = Livewire::actingAs(User::factory()->withoutTwoFactor()->founder()->create())->test($component);
+
+    if ($fillInAsFounder !== null) {
+        $fillInAsFounder($page);
+    }
+
+    test()->actingAs($user);
+
+    return $page;
 }

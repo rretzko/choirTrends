@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\DigitalProgram;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -11,6 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CreateProgram extends Component
 {
+    use EnsuresFounder;
+
     public function render(): View
     {
         abort_unless(auth()->user()?->isFounder(), Response::HTTP_FORBIDDEN);

@@ -6,6 +6,7 @@ namespace App\Livewire\Founder;
 
 use App\Enums\UserRole;
 use App\Jobs\GenerateUserBiography;
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\User;
 use App\Models\UserBiography as UserBiographyModel;
 use Illuminate\Database\Eloquent\Collection;
@@ -20,6 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class UserBiography extends Component
 {
+    use EnsuresFounder;
+
     private const SEARCH_RESULT_LIMIT = 10;
 
     public string $search = '';

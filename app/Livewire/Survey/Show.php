@@ -10,10 +10,12 @@ use App\Models\SurveyResponse;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Show extends Component
 {
+    #[Locked]
     public int $userId;
 
     public string $userName = '';
@@ -51,6 +53,12 @@ class Show extends Component
             'selectedReasons.required' => 'Please select at least one reason.',
             'selectedReasons.min' => 'Please select at least one reason.',
         ]);
+
+        if (SurveyResponse::query()->where('user_id', $this->userId)->exists()) {
+            $this->alreadyResponded = true;
+
+            return;
+        }
 
         if (in_array(SurveyReason::Other->value, $this->selectedReasons) && blank($this->otherReason)) {
             $this->addError('otherReason', 'Please describe your reason.');

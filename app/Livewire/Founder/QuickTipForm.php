@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Founder;
 
 use App\Enums\QuickTipStatus;
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\QuickTip;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class QuickTipForm extends Component
 {
+    use EnsuresFounder;
+
     public ?QuickTip $quickTip = null;
 
     public int $sortOrder = 1;

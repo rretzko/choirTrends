@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Founder;
 
+use App\Livewire\Concerns\EnsuresFounder;
 use App\Models\UserGuide;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\View\View;
@@ -12,6 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class UserGuideEditor extends Component
 {
+    use EnsuresFounder;
+
     public ?int $editingId = null;
 
     public string $editTitle = '';
