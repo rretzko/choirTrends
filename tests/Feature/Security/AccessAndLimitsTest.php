@@ -22,6 +22,8 @@ use Livewire\Livewire;
 beforeEach(function () {
     config([
         'app.founder' => 'founder@example.com',
+        'services.anthropic.api_key' => 'test-api-key',
+        'services.anthropic.api_version' => '2023-06-01',
         'services.repertoire_search.user_hourly_limit' => 3,
         'services.repertoire_search.user_daily_limit' => 5,
         'services.ai_limits.program_uploads_per_hour' => 2,
