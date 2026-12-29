@@ -70,6 +70,12 @@ class RepertoireFinder extends Component
             return;
         }
 
+        if (! $service->attemptUserSearch(Auth::user())) {
+            $this->aiError = __('You have reached the limit for AI searches for now. Please try again later.');
+
+            return;
+        }
+
         $repertoireQuery = $service->createPendingQuery(
             queryText: $this->query,
             source: RepertoireQuerySource::Dashboard,

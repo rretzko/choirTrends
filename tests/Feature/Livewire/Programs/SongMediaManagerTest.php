@@ -40,7 +40,7 @@ test('open loads existing pivot media state', function () {
         ->assertSet('videoVisibility', 'Public');
 });
 
-test('open aborts for a non-owner', function () {
+test('a non-owner cannot load the media manager', function () {
     $owner = User::factory()->create();
     $stranger = User::factory()->create();
     $school = School::factory()->create();
@@ -52,7 +52,6 @@ test('open aborts for a non-owner', function () {
     $this->actingAs($stranger);
 
     Livewire::test(SongMediaManager::class, ['program' => $program])
-        ->call('open', $song->id)
         ->assertForbidden();
 });
 

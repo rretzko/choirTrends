@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Concerns\CallsAnthropicApi;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 class RepertoireSearchService
 {
@@ -82,6 +83,34 @@ class RepertoireSearchService
      * eagerly-created row a guest could fire far more than their allotted queries
      * before the first one finishes and gets persisted.
      */
+    /**
+     * Counts one AI search for a signed-in user, or returns false when they have reached the hourly or daily limit.
+     * Every search runs the AI with web searches, so this keeps one account from running up the bill.
+     */
+    public function attemptUserSearch(User $user): bool
+    {
+        if ($user->isFounder()) {
+            return true;
+        }
+
+        $limits = [
+            "repertoire-search-hour|{$user->id}" => [(int) config('services.repertoire_search.user_hourly_limit'), 3600],
+            "repertoire-search-day|{$user->id}" => [(int) config('services.repertoire_search.user_daily_limit'), 86400],
+        ];
+
+        foreach ($limits as $key => [$maxAttempts]) {
+            if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+                return false;
+            }
+        }
+
+        foreach ($limits as $key => [, $decaySeconds]) {
+            RateLimiter::hit($key, $decaySeconds);
+        }
+
+        return true;
+    }
+
     public function createPendingQuery(
         string $queryText,
         RepertoireQuerySource $source,

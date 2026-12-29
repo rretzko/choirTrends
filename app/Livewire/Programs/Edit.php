@@ -384,13 +384,25 @@ class Edit extends Component
         DB::transaction(function (): void {
             $artistNameParser = new ArtistNameParser;
 
+            /*
+             * Everything in $this->ensembles comes back from the browser and can be changed there,
+             * so ids, file paths and "editable" flags are only trusted when they match this program.
+             */
+            $storedSongs = $this->program->songTitles()->get();
+            $originalEnsembleIds = $storedSongs->pluck('pivot.ensemble_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+            $storedArtistIds = $storedSongs->flatMap(fn (SongTitle $songTitle) => [$songTitle->composer_id, $songTitle->arranger_id])->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+            $storedVideoUploads = $storedSongs
+                ->filter(fn (SongTitle $songTitle) => $songTitle->pivot->video_path !== null)
+                ->mapWithKeys(fn (SongTitle $songTitle) => [$songTitle->pivot->video_path => $songTitle->pivot->video_uploaded_at])
+                ->all();
+
             // Update program-level fields (always editable)
             $this->program->event_name = $this->eventName;
             $this->program->event_date = $this->eventDate;
             $this->program->director_name = $this->directorName;
 
             // Update school if editable and changed
-            if ($this->schoolEditable && $this->schoolName !== $this->program->school->school_name) {
+            if ($this->isSchoolEditable() && $this->schoolName !== $this->program->school->school_name) {
                 $school = School::firstOrCreate(['school_name' => $this->schoolName]);
                 $this->program->school_id = $school->id;
                 auth()->user()->schools()->syncWithoutDetaching([$school->id]);
@@ -404,27 +416,31 @@ class Edit extends Component
             foreach ($this->ensembles as $ensembleSortOrder => $ensembleData) {
                 $ensemble = null;
 
+                $ensembleEditable = false;
+
                 if (! empty($ensembleData['name'])) {
-                    if ($ensembleData['id'] && $ensembleData['editable']) {
-                        $ensemble = Ensemble::find($ensembleData['id']);
-                        if ($ensemble && $ensemble->ensemble_name !== $ensembleData['name']) {
+                    $ensemble = $this->allowedEnsemble($ensembleData['id'] ?? null, $originalEnsembleIds);
+
+                    if ($ensemble) {
+                        $ensembleEditable = ! $this->isEnsembleUsedByOtherDirectors($ensemble);
+
+                        if ($ensembleEditable && $ensemble->ensemble_name !== $ensembleData['name']) {
                             // If an ensemble with the new name already exists for this school, reuse it
                             $existing = Ensemble::where('school_id', $this->program->school_id)
                                 ->where('ensemble_name', $ensembleData['name'])
                                 ->first();
                             $ensemble = $existing ?? tap($ensemble, fn (Ensemble $e) => $e->update(['ensemble_name' => $ensembleData['name']]));
                         }
-                    } elseif ($ensembleData['id'] && ! $ensembleData['editable']) {
-                        $ensemble = Ensemble::find($ensembleData['id']);
                     } else {
                         $ensemble = Ensemble::firstOrCreate([
                             'school_id' => $this->program->school_id,
                             'ensemble_name' => $ensembleData['name'],
                         ]);
+                        $ensembleEditable = ! $this->isEnsembleUsedByOtherDirectors($ensemble);
                     }
                 }
 
-                if ($ensemble && $ensembleData['editable']) {
+                if ($ensemble && $ensembleEditable) {
                     $newType = EnsembleType::tryFrom($ensembleData['type'] ?? '') ?? EnsembleType::Unknown;
                     if ($ensemble->type !== $newType) {
                         $ensemble->update(['type' => $newType]);
@@ -438,7 +454,7 @@ class Edit extends Component
 
                     $composerId = null;
                     if (! empty($songData['composer'])) {
-                        if ($songData['composerEditable'] || ! $songData['composerId']) {
+                        if ($songData['composerEditable'] || ! in_array((int) ($songData['composerId'] ?? 0), $storedArtistIds, true)) {
                             $composerParsed = $artistNameParser->parse($songData['composer']);
                             $composer = Artist::firstOrCreate(
                                 ['artist_name' => $composerParsed['artist_name']],
@@ -446,13 +462,13 @@ class Edit extends Component
                             );
                             $composerId = $composer->id;
                         } else {
-                            $composerId = $songData['composerId'];
+                            $composerId = (int) $songData['composerId'];
                         }
                     }
 
                     $arrangerId = null;
                     if (! empty($songData['arranger'])) {
-                        if ($songData['arrangerEditable'] || ! $songData['arrangerId']) {
+                        if ($songData['arrangerEditable'] || ! in_array((int) ($songData['arrangerId'] ?? 0), $storedArtistIds, true)) {
                             $arrangerParsed = $artistNameParser->parse($songData['arranger']);
                             $arranger = Artist::firstOrCreate(
                                 ['artist_name' => $arrangerParsed['artist_name']],
@@ -460,7 +476,7 @@ class Edit extends Component
                             );
                             $arrangerId = $arranger->id;
                         } else {
-                            $arrangerId = $songData['arrangerId'];
+                            $arrangerId = (int) $songData['arrangerId'];
                         }
                     }
 
@@ -471,6 +487,8 @@ class Edit extends Component
                     ]);
 
                     $notes = trim((string) ($songData['notes'] ?? ''));
+                    $videoPath = $songData['videoPath'] ?? null;
+                    $videoPath = is_string($videoPath) && array_key_exists($videoPath, $storedVideoUploads) ? $videoPath : null;
 
                     $songTitleAttachments[$songTitle->id] = [
                         'ensemble_id' => $ensemble?->id,
@@ -478,9 +496,9 @@ class Edit extends Component
                         'ensemble_sort_order' => $ensembleSortOrder + 1,
                         'notes' => $notes !== '' ? Purifier::clean($notes, 'program_notes') : null,
                         'ensemble_director' => ! empty($ensembleData['director']) ? $ensembleData['director'] : null,
-                        'video_path' => $songData['videoPath'] ?? null,
-                        'video_visibility' => ($songData['videoPath'] ?? null) || ($songData['youtubeUrl'] ?? null) ? ($songData['videoVisibility'] ?? 'Private') : null,
-                        'video_uploaded_at' => ($songData['videoPath'] ?? null) ? now() : null,
+                        'video_path' => $videoPath,
+                        'video_visibility' => $videoPath || ($songData['youtubeUrl'] ?? null) ? $this->videoVisibilityValue($songData['videoVisibility'] ?? null) : null,
+                        'video_uploaded_at' => $videoPath ? ($storedVideoUploads[$videoPath] ?? now()) : null,
                         'youtube_url' => YouTubeUrl::normalize($songData['youtubeUrl'] ?? null),
                     ];
                 }
@@ -503,15 +521,61 @@ class Edit extends Component
             ->layout('components.layouts.app', ['title' => __('Edit Program')]);
     }
 
+    /**
+     * School: editable when no other user's programs reference this school.
+     */
+    private function isSchoolEditable(): bool
+    {
+        return ! Program::query()
+            ->where('school_id', $this->program->school_id)
+            ->where('user_id', '!=', $this->program->user_id)
+            ->exists();
+    }
+
+    /**
+     * Ensemble: renaming it would change another director's programs when they link songs to it.
+     */
+    private function isEnsembleUsedByOtherDirectors(Ensemble $ensemble): bool
+    {
+        return DB::table('program_song_title')
+            ->join('programs', 'programs.id', '=', 'program_song_title.program_id')
+            ->where('program_song_title.ensemble_id', $ensemble->id)
+            ->where('programs.user_id', '!=', $this->program->user_id)
+            ->exists();
+    }
+
+    /**
+     * An ensemble id from the form, accepted only if it was already in this program or belongs to its school.
+     *
+     * @param  list<int>  $originalEnsembleIds
+     */
+    private function allowedEnsemble(mixed $ensembleId, array $originalEnsembleIds): ?Ensemble
+    {
+        if (! is_numeric($ensembleId)) {
+            return null;
+        }
+
+        $ensemble = Ensemble::find((int) $ensembleId);
+
+        if ($ensemble === null) {
+            return null;
+        }
+
+        return in_array($ensemble->id, $originalEnsembleIds, true) || $ensemble->school_id === $this->program->school_id
+            ? $ensemble
+            : null;
+    }
+
+    private function videoVisibilityValue(mixed $value): string
+    {
+        return VideoVisibility::tryFrom(is_string($value) ? $value : '')->value ?? VideoVisibility::Private->value;
+    }
+
     private function computeEditability(): void
     {
         $userId = $this->program->user_id;
 
-        // School: editable when no other user's programs reference this school
-        $this->schoolEditable = ! Program::query()
-            ->where('school_id', $this->program->school_id)
-            ->where('user_id', '!=', $userId)
-            ->exists();
+        $this->schoolEditable = $this->isSchoolEditable();
 
         // Group songs by ensemble, ordered by ensemble_sort_order
         $songsByEnsemble = $this->program->songTitles
@@ -562,14 +626,7 @@ class Edit extends Component
             $ensemble = $ensembleId ? Ensemble::find($ensembleId) : null;
 
             // Ensemble: editable when no other user's programs link songs to this ensemble
-            $ensembleEditable = true;
-            if ($ensemble) {
-                $ensembleEditable = ! DB::table('program_song_title')
-                    ->join('programs', 'programs.id', '=', 'program_song_title.program_id')
-                    ->where('program_song_title.ensemble_id', $ensemble->id)
-                    ->where('programs.user_id', '!=', $userId)
-                    ->exists();
-            }
+            $ensembleEditable = $ensemble === null || ! $this->isEnsembleUsedByOtherDirectors($ensemble);
 
             $songsArray = [];
 

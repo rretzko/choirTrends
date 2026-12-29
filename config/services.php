@@ -57,6 +57,15 @@ return [
     'repertoire_search' => [
         'guest_query_limit' => env('REPERTOIRE_GUEST_QUERY_LIMIT', 5),
         'dashboard_stale_query_limit' => env('REPERTOIRE_DASHBOARD_STALE_QUERY_LIMIT', 5),
+        // Cost protection for signed-in users (the Founder is exempt)
+        'user_hourly_limit' => env('REPERTOIRE_USER_HOURLY_LIMIT', 10),
+        'user_daily_limit' => env('REPERTOIRE_USER_DAILY_LIMIT', 30),
+    ],
+
+    // Cost protection for other AI features, per signed-in user
+    'ai_limits' => [
+        'program_uploads_per_hour' => env('PROGRAM_UPLOADS_PER_HOUR', 10),
+        'biography_regenerations_per_day' => env('BIOGRAPHY_REGENERATIONS_PER_DAY', 5),
     ],
 
 ];

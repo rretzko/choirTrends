@@ -99,7 +99,9 @@ class Index extends Component
 
     public function showProgramDetails(int $programId): void
     {
-        $this->selectedProgram = Program::with(['school', 'user.privacy', 'songTitles.composer', 'songTitles.arranger'])->find($programId);
+        $this->selectedProgram = Program::with(['school', 'user.privacy', 'songTitles.composer', 'songTitles.arranger'])
+            ->when(! $this->canViewAll(), fn ($query) => $query->where('user_id', Auth::id()))
+            ->find($programId);
 
         // Group songs by ensemble
         $this->songsByEnsemble = $this->getSongsByEnsemble();

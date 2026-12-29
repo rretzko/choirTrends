@@ -145,7 +145,9 @@ Route::middleware(['auth', 'verified', RestrictAssistantToDigitalPrograms::class
 
     Route::get('add-program', [AddProgramController::class, 'index'])->name('addProgram');
 
-    Route::post('add-program', [AddProgramController::class, 'store'])->name('addProgram.store');
+    Route::post('add-program', [AddProgramController::class, 'store'])
+        ->middleware('throttle:program-uploads')
+        ->name('addProgram.store');
 
     Route::post('add-program/confirm', [AddProgramController::class, 'confirm'])->name('addProgram.confirm');
     Route::post('add-program/reset', [AddProgramController::class, 'reset'])->name('addProgram.reset');

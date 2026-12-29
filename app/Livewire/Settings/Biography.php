@@ -12,6 +12,7 @@ use App\Models\UserBiography;
 use App\Models\UserPrivacy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -70,6 +71,17 @@ class Biography extends Component
 
         $this->generationError = null;
         $this->editing = false;
+
+        $throttleKey = 'biography-regenerate|'.$this->user()->id;
+
+        if (RateLimiter::tooManyAttempts($throttleKey, (int) config('services.ai_limits.biography_regenerations_per_day'))) {
+            $this->generationError = __('You have updated your biography with AI several times today. Please try again tomorrow, or edit it yourself.');
+            $this->modal('confirm-regenerate')->close();
+
+            return;
+        }
+
+        RateLimiter::hit($throttleKey, 86400);
 
         GenerateUserBiography::request($this->user()->id, $this->cacheKey());
         $this->generating = true;

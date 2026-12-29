@@ -50,16 +50,23 @@
                 <flux:text class="mt-2">{{ $isEditing ? __('Update the details.') : __('Add a school or organization to your profile.') }}</flux:text>
             </div>
 
+            @if ($isEditing && ! $schoolDetailsEditable)
+                <flux:callout icon="information-circle" color="sky">
+                    <flux:callout.text>{{ __('Other directors use this school too, so its details cannot be changed here. Use Feedback to ask for a change.') }}</flux:callout.text>
+                </flux:callout>
+            @endif
+
             <flux:input
                 wire:model.live.debounce.500ms="schoolName"
                 :label="__('Name')"
+                :disabled="$isEditing && ! $schoolDetailsEditable"
                 :description="__('Use full name, please.')"
                 required
             />
 
             <flux:field>
                 <flux:label>{{ __('Type') }}</flux:label>
-                <select wire:model="schoolType" class="block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm shadow-sm focus:border-zinc-400 focus:outline-none focus:ring-0 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white">
+                <select wire:model="schoolType" @disabled($isEditing && ! $schoolDetailsEditable) class="block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm shadow-sm focus:border-zinc-400 focus:outline-none focus:ring-0 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white">
                     @foreach (\App\Enums\SchoolType::cases() as $schoolTypeOption)
                         <option value="{{ $schoolTypeOption->value }}">{{ $schoolTypeOption->label() }}</option>
                     @endforeach
@@ -70,6 +77,7 @@
             <flux:input
                 wire:model="abbreviation"
                 :label="__('Abbreviation')"
+                :disabled="$isEditing && ! $schoolDetailsEditable"
                 :description="__('Auto-generated. You may edit it.')"
                 maxlength="20"
             />
@@ -77,6 +85,7 @@
             <flux:input
                 wire:model.live.debounce.500ms="postalCode"
                 :label="__('Zip Code')"
+                :disabled="$isEditing && ! $schoolDetailsEditable"
                 maxlength="20"
             />
 
@@ -97,7 +106,9 @@
                     <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
                 </flux:modal.close>
 
-                <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+                @unless ($isEditing && ! $schoolDetailsEditable)
+                    <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+                @endunless
             </div>
         </form>
     </flux:modal>

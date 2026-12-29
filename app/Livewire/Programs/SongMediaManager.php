@@ -11,8 +11,10 @@ use App\Models\UserSongFile;
 use App\Models\UserSongLyrics;
 use App\Services\YouTubeUrl;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -24,10 +26,12 @@ class SongMediaManager extends Component
 
     public Program $program;
 
+    #[Locked]
     public ?int $songTitleId = null;
 
     public string $songTitleLabel = '';
 
+    #[Locked]
     public ?string $videoPath = null;
 
     public string $videoVisibility = 'Private';
@@ -48,6 +52,8 @@ class SongMediaManager extends Component
 
     public function mount(Program $program): void
     {
+        abort_unless($program->user_id === auth()->id(), 403);
+
         $this->program = $program;
     }
 
@@ -142,7 +148,11 @@ class SongMediaManager extends Component
             return;
         }
 
-        Storage::delete($this->videoPath);
+        $storedPath = $this->storedVideoPath();
+
+        if ($storedPath !== null && ! $this->isVideoPathUsedElsewhere($storedPath)) {
+            Storage::delete($storedPath);
+        }
 
         $this->program->songTitles()->updateExistingPivot($this->songTitleId, [
             'video_path' => null,
@@ -324,6 +334,34 @@ class SongMediaManager extends Component
         $file->delete();
 
         $this->dispatch('song-media-updated', songTitleId: $this->songTitleId);
+    }
+
+    /**
+     * The video path stored for the open song in this program: never one sent from the browser.
+     */
+    private function storedVideoPath(): ?string
+    {
+        /** @var object{video_path: string|null}|null $pivot */
+        $pivot = $this->program->songTitles()
+            ->wherePivot('song_title_id', $this->songTitleId)
+            ->first()
+            ?->pivot;
+
+        return $pivot?->video_path;
+    }
+
+    /**
+     * Another song or concert still points at this file, so removing it here must not delete it.
+     */
+    private function isVideoPathUsedElsewhere(string $path): bool
+    {
+        return DB::table('program_song_title')
+            ->where('video_path', $path)
+            ->where(fn ($query) => $query
+                ->where('program_id', '!=', $this->program->id)
+                ->orWhere('song_title_id', '!=', $this->songTitleId))
+            ->exists()
+            || Program::query()->where('video_path', $path)->exists();
     }
 
     public function render(): View
