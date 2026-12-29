@@ -155,7 +155,7 @@
                                             @if ($songTitle->pivot?->video_path)
                                                 @php $songIsAudio = in_array(strtolower(pathinfo($songTitle->pivot->video_path, PATHINFO_EXTENSION)), ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac', 'wma']); @endphp
                                                 <button
-                                                    wire:click="playSongVideo({{ $songTitle->id }}, '{{ addslashes($songTitle->song_title) }}', {{ $songIsAudio ? 'true' : 'false' }})"
+                                                    wire:click="playSongVideo({{ $songTitle->id }}, {{ \Illuminate\Support\Js::from($songTitle->song_title) }}, {{ $songIsAudio ? 'true' : 'false' }})"
                                                     title="{{ $songIsAudio ? __('Listen') : __('Watch Video') }}"
                                                     class="mr-1 inline cursor-pointer align-middle"
                                                 >
@@ -164,7 +164,7 @@
                                             @endif
                                             @if ($songTitle->pivot?->youtube_url)
                                                 <button
-                                                    wire:click="playSongYouTube({{ $songTitle->id }}, '{{ addslashes($songTitle->song_title) }}')"
+                                                    wire:click="playSongYouTube({{ $songTitle->id }}, {{ \Illuminate\Support\Js::from($songTitle->song_title) }})"
                                                     title="{{ __('Watch on YouTube') }}"
                                                     class="mr-1 inline cursor-pointer align-middle"
                                                 >

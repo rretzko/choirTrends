@@ -12,6 +12,7 @@ use App\Models\Program;
 use App\Models\School;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -37,8 +38,10 @@ class PowerUserForm extends Component
 
     public bool $programLoaded = false;
 
+    #[Locked]
     public ?int $resolvedProgramId = null;
 
+    #[Locked]
     public ?int $digitalProgramId = null;
 
     // ─── Mount ───────────────────────────────────────────────────────────────
@@ -166,7 +169,9 @@ class PowerUserForm extends Component
 
             // 2. Update existing DigitalProgram or create a new one
             if ($this->digitalProgramId) {
-                $dp = DigitalProgram::findOrFail($this->digitalProgramId);
+                $dp = DigitalProgram::query()
+                    ->where('user_id', auth()->user()->digitalProgramsOwnerId())
+                    ->findOrFail($this->digitalProgramId);
 
                 if (auth()->user()->isAssistant()) {
                     $dpData['is_published'] = $dp->is_published;
@@ -324,7 +329,7 @@ class PowerUserForm extends Component
         $schoolId = null;
 
         if ($this->resolvedProgramId) {
-            $schoolId = Program::find($this->resolvedProgramId)?->school_id;
+            $schoolId = $this->ownedProgram($this->resolvedProgramId)?->school_id;
 
             if ($schoolId !== null) {
                 $knownEnsembles = Ensemble::where('school_id', $schoolId)->get()->keyBy('ensemble_name');
@@ -406,7 +411,7 @@ class PowerUserForm extends Component
         $ensembleId = null;
 
         if ($this->resolvedProgramId) {
-            $schoolId = Program::find($this->resolvedProgramId)?->school_id;
+            $schoolId = $this->ownedProgram($this->resolvedProgramId)?->school_id;
 
             if ($schoolId !== null) {
                 $ensemble = Ensemble::firstOrCreate(
@@ -486,7 +491,7 @@ class PowerUserForm extends Component
             ->get();
 
         $resolvedProgram = $this->resolvedProgramId
-            ? Program::find($this->resolvedProgramId)
+            ? $this->ownedProgram($this->resolvedProgramId)
             : null;
 
         $resolvedProgram?->load(['school', 'ensembles']);
@@ -498,7 +503,7 @@ class PowerUserForm extends Component
             : collect();
 
         $digitalProgram = $this->digitalProgramId
-            ? DigitalProgram::find($this->digitalProgramId)
+            ? DigitalProgram::query()->where('user_id', auth()->user()->digitalProgramsOwnerId())->find($this->digitalProgramId)
             : null;
 
         return view('livewire.digital-programs.power-user-form', [

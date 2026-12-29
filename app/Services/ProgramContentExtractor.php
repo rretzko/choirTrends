@@ -3,14 +3,14 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Smalot\PdfParser\Parser as PdfParser;
 
 class ProgramContentExtractor
 {
     public function __construct(
-        private PdfParser $pdfParser
+        private PdfParser $pdfParser,
+        private PublicUrlFetcher $urlFetcher,
     ) {}
 
     public function extract(?UploadedFile $file, ?string $uris, ?int $userId = null): string
@@ -305,13 +305,16 @@ class ProgramContentExtractor
             }
 
             try {
-                $response = Http::timeout(30)->get($url);
+                $response = $this->urlFetcher->get($url);
 
                 if ($response->successful()) {
                     $contents[] = "Content from {$url}:\n".strip_tags($response->body());
                 }
-            } catch (\Exception $e) {
-                $contents[] = "Failed to fetch {$url}: ".$e->getMessage();
+            } catch (\Throwable $e) {
+                Log::info('ProgramContentExtractor could not read a program web address', [
+                    'url' => $url,
+                    'error' => $e->getMessage(),
+                ]);
             }
         }
 

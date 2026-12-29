@@ -83,7 +83,7 @@
                 @endforeach
 
                 @foreach ($tagFilter as $tag)
-                    <flux:badge as="button" wire:click="toggleTagFilter('{{ $tag }}')" size="sm" rounded color="sky" icon:trailing="x-mark">
+                    <flux:badge as="button" wire:click="toggleTagFilter({{ \Illuminate\Support\Js::from($tag) }})" size="sm" rounded color="sky" icon:trailing="x-mark">
                         {{ $tag }}
                     </flux:badge>
                 @endforeach
@@ -186,7 +186,7 @@
                             <span class="w-24 shrink-0 text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">{{ __('Tags') }}</span>
                             @foreach ($availableTags as $tag)
                                 <flux:button
-                                    wire:click="toggleTagFilter('{{ $tag }}')"
+                                    wire:click="toggleTagFilter({{ \Illuminate\Support\Js::from($tag) }})"
                                     :variant="in_array($tag, $tagFilter) ? 'primary' : 'ghost'"
                                     size="sm"
                                 >
@@ -256,7 +256,7 @@
                             @php $mapEntry = $viewableVideoMap->get($songTitle->id); @endphp
                             @if ($mapEntry['program_id'])
                                 <button
-                                    wire:click="playVideo({{ $songTitle->id }}, {{ $mapEntry['program_id'] }}, '{{ addslashes($songTitle->song_title) }}', {{ $mapEntry['is_audio'] ? 'true' : 'false' }})"
+                                    wire:click="playVideo({{ $songTitle->id }}, {{ $mapEntry['program_id'] }}, {{ \Illuminate\Support\Js::from($songTitle->song_title) }}, {{ $mapEntry['is_audio'] ? 'true' : 'false' }})"
                                     title="{{ $mapEntry['is_audio'] ? __('Listen') : __('Watch Video') }}"
                                     class="cursor-pointer"
                                 >
@@ -265,7 +265,7 @@
                             @endif
                             @if ($mapEntry['youtube_program_id'])
                                 <button
-                                    wire:click="playYouTube({{ $songTitle->id }}, {{ $mapEntry['youtube_program_id'] }}, '{{ addslashes($songTitle->song_title) }}')"
+                                    wire:click="playYouTube({{ $songTitle->id }}, {{ $mapEntry['youtube_program_id'] }}, {{ \Illuminate\Support\Js::from($songTitle->song_title) }})"
                                     title="{{ __('Watch performance on YouTube') }}"
                                     class="cursor-pointer"
                                 >
@@ -446,7 +446,7 @@
                                     @php $mapEntry = $viewableVideoMap->get($songTitle->id); @endphp
                                     @if ($mapEntry['program_id'])
                                         <button
-                                            wire:click="playVideo({{ $songTitle->id }}, {{ $mapEntry['program_id'] }}, '{{ addslashes($songTitle->song_title) }}', {{ $mapEntry['is_audio'] ? 'true' : 'false' }})"
+                                            wire:click="playVideo({{ $songTitle->id }}, {{ $mapEntry['program_id'] }}, {{ \Illuminate\Support\Js::from($songTitle->song_title) }}, {{ $mapEntry['is_audio'] ? 'true' : 'false' }})"
                                             title="{{ $mapEntry['is_audio'] ? __('Listen') : __('Watch Video') }}"
                                             class="cursor-pointer"
                                         >
@@ -455,7 +455,7 @@
                                     @endif
                                     @if ($mapEntry['youtube_program_id'])
                                         <button
-                                            wire:click="playYouTube({{ $songTitle->id }}, {{ $mapEntry['youtube_program_id'] }}, '{{ addslashes($songTitle->song_title) }}')"
+                                            wire:click="playYouTube({{ $songTitle->id }}, {{ $mapEntry['youtube_program_id'] }}, {{ \Illuminate\Support\Js::from($songTitle->song_title) }})"
                                             title="{{ __('Watch performance on YouTube') }}"
                                             class="cursor-pointer"
                                         >

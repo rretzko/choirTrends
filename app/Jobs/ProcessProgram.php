@@ -146,18 +146,11 @@ class ProcessProgram implements ShouldQueue
                 'memory_peak_mb' => round(memory_get_peak_usage(true) / 1048576, 1),
             ]);
 
-            // Store results in cache with user-specific key
-            // Note: We don't store the raw content for PDFs/images as it can be very large (20+ MB)
-            // and exceed MySQL's max_allowed_packet limit. The extracted data is all we need.
+            // Only the extracted data is cached: the raw content is never returned to the browser.
             $cacheData = [
                 'status' => 'completed',
                 'data' => $extractedData,
             ];
-
-            // Only include content for plain text (not PDF or image data)
-            if (! $isPdfOrImage) {
-                $cacheData['content'] = $content;
-            }
 
             cache()->put(
                 "program_analysis_{$this->userId}",

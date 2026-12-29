@@ -11,14 +11,17 @@ use App\Models\DigitalProgramSongSetting;
 use App\Models\Ensemble;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Configure extends Component
 {
     use HasDigitalProgramState;
 
+    #[Locked]
     public int $digitalProgramId;
 
+    #[Locked]
     public ?int $resolvedProgramId = null;
 
     public bool $editingSongs = false;

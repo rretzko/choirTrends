@@ -12,6 +12,7 @@ use App\Models\Program;
 use App\Models\School;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class GuidedWizard extends Component
@@ -36,8 +37,10 @@ class GuidedWizard extends Component
     public string $newSchoolName = '';
 
     // Resolved after step 1 completes
+    #[Locked]
     public ?int $digitalProgramId = null;
 
+    #[Locked]
     public ?int $resolvedProgramId = null;
 
     // ─── Navigation ──────────────────────────────────────────────────────────
@@ -211,7 +214,7 @@ class GuidedWizard extends Component
         }
 
         // Persist any new ensembles to the DB now so they survive navigation or interruption.
-        $schoolId = Program::find($this->resolvedProgramId)?->school_id;
+        $schoolId = $this->resolvedProgram()?->school_id;
 
         foreach ($this->wizardEnsembles as $index => $ens) {
             if ($ens['id'] === null && $schoolId !== null) {
@@ -291,12 +294,14 @@ class GuidedWizard extends Component
 
     private function fetchDigitalProgram(): DigitalProgram
     {
-        return DigitalProgram::findOrFail($this->digitalProgramId);
+        return DigitalProgram::query()
+            ->where('user_id', auth()->user()->digitalProgramsOwnerId())
+            ->findOrFail($this->digitalProgramId);
     }
 
     private function resolvedProgram(): ?Program
     {
-        return $this->resolvedProgramId ? Program::find($this->resolvedProgramId) : null;
+        return $this->resolvedProgramId ? $this->ownedProgram($this->resolvedProgramId) : null;
     }
 
     private function step1Rules(): array

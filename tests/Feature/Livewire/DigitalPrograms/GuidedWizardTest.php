@@ -8,7 +8,24 @@ use App\Models\Program;
 use App\Models\School;
 use App\Models\SongTitle;
 use App\Models\User;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+
+/**
+ * Walks step 1 with an existing program, as a director would, so the wizard resolves its own
+ * program and digital program ids (they are locked against changes from the browser), then jumps to a step.
+ */
+function wizardAtStep(Program $program, int $step): Testable
+{
+    return Livewire::test(GuidedWizard::class)
+        ->set('startChoice', 'existing')
+        ->set('selectedProgramId', $program->id)
+        ->call('nextStep')
+        ->call('nextStep')
+        ->assertHasNoErrors()
+        ->assertSet('resolvedProgramId', $program->id)
+        ->set('step', $step);
+}
 
 test('guests are redirected to login', function () {
     $this->get(route('digital-programs.create.guided'))
@@ -204,10 +221,7 @@ test('step 2 saves theme and advances to step 3', function () {
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 2)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 2)
         ->set('theme', 'WinterConcert')
         ->set('printOrientation', 'Landscape')
         ->call('nextStep')
@@ -227,10 +241,7 @@ test('step 4 advances with no ensembles selected', function () {
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 4)
         ->set('wizardEnsembles', [])
         ->call('nextStep')
         ->assertHasNoErrors()
@@ -246,10 +257,7 @@ test('step 4 can add an existing school ensemble', function () {
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 4)
         ->call('addSelectedEnsemble', $ensemble->id)
         ->assertSet('wizardEnsembles.0.id', $ensemble->id)
         ->assertSet('wizardEnsembles.0.name', 'Concert Choir');
@@ -264,10 +272,7 @@ test('step 4 does not add the same ensemble twice', function () {
 
     $this->actingAs($user);
 
-    $component = Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    $component = wizardAtStep($program, 4)
         ->call('addSelectedEnsemble', $ensemble->id)
         ->call('addSelectedEnsemble', $ensemble->id);
 
@@ -282,10 +287,7 @@ test('step 4 can create a new ensemble', function () {
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 4)
         ->set('newEnsembleName', 'Treble Choir')
         ->set('newEnsembleType', 'SopranoAlto')
         ->call('createWizardEnsemble')
@@ -303,10 +305,7 @@ test('step 4 persists new ensembles to the database when advancing to step 5', f
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 4)
         ->set('wizardEnsembles', [['id' => null, 'name' => 'Treble Choir', 'type' => 'SopranoAlto']])
         ->call('nextStep')
         ->assertSet('step', 5)
@@ -326,10 +325,7 @@ test('step 4 can reorder ensembles up and down', function () {
 
     $this->actingAs($user);
 
-    $component = Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    $component = wizardAtStep($program, 4)
         ->set('wizardEnsembles', [
             ['id' => $a->id, 'name' => 'A', 'type' => 'Satb'],
             ['id' => $b->id, 'name' => 'B', 'type' => 'Satb'],
@@ -355,10 +351,7 @@ test('step 4 can remove an ensemble', function () {
 
     $this->actingAs($user);
 
-    $component = Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    $component = wizardAtStep($program, 4)
         ->call('addSelectedEnsemble', $ensemble->id)
         ->call('removeWizardEnsemble', 0);
 
@@ -375,10 +368,7 @@ test('step 5 advances with no songs', function () {
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 5)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 5)
         ->set('wizardEnsembles', [])
         ->set('ensembleSongs', [])
         ->call('nextStep')
@@ -394,10 +384,7 @@ test('step 5 can add and remove song rows', function () {
 
     $this->actingAs($user);
 
-    $component = Livewire::test(GuidedWizard::class)
-        ->set('step', 5)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    $component = wizardAtStep($program, 5)
         ->set('wizardEnsembles', [['id' => null, 'name' => 'Choir', 'type' => 'Satb']])
         ->set('ensembleSongs', [[]])
         ->call('addSongRow', 0)
@@ -418,10 +405,7 @@ test('step 5 lyrics gate blocks advance when lyrics enabled without acknowledgme
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 5)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 5)
         ->set('wizardEnsembles', [['id' => null, 'name' => 'Choir', 'type' => 'Satb']])
         ->set('ensembleSongs', [[
             ['title' => 'Ave Maria', 'composer' => '', 'showLyrics' => true],
@@ -440,10 +424,7 @@ test('step 5 advances when lyrics enabled with acknowledgment', function () {
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 5)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 5)
         ->set('wizardEnsembles', [['id' => null, 'name' => 'Choir', 'type' => 'Satb']])
         ->set('ensembleSongs', [[
             ['title' => 'Ave Maria', 'composer' => 'Schubert', 'showLyrics' => true],
@@ -464,10 +445,7 @@ test('step 5 saves songs to an already-persisted ensemble when advancing', funct
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 5)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 5)
         ->set('wizardEnsembles', [['id' => $ensemble->id, 'name' => 'Concert Choir', 'type' => 'Satb']])
         ->set('ensembleSongs', [[
             ['title' => 'Lux Aeterna', 'composer' => 'Elgar', 'showLyrics' => false],
@@ -488,10 +466,7 @@ test('step 6 student names gate blocks advance when students added without ackno
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 6)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 6)
         ->set('rosters', ['general' => [
             ['student_name' => 'Jane Smith', 'voice_part' => 'Soprano I', 'honorIndexes' => []],
         ]])
@@ -510,10 +485,7 @@ test('step 6 with no students advances without acknowledgment', function () {
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 6)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 6)
         ->set('rosters', [])
         ->set('honors', [])
         ->set('studentNamesAcknowledged', false)
@@ -526,13 +498,12 @@ test('step 6 with no students advances without acknowledgment', function () {
 
 test('publish on step 7 marks program as published and redirects to index', function () {
     $user = User::factory()->create();
-    $dp = DigitalProgram::factory()->for($user)->create(['is_published' => false]);
+    $program = Program::factory()->for($user)->for(School::factory())->create();
+    $dp = DigitalProgram::factory()->for($user)->create(['program_id' => $program->id, 'is_published' => false]);
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 7)
-        ->set('digitalProgramId', $dp->id)
+    wizardAtStep($program, 7)
         ->call('publish')
         ->assertRedirect(route('digital-programs.index'));
 
@@ -547,7 +518,6 @@ test('save as draft on step 7 redirects to index without publishing', function (
 
     Livewire::test(GuidedWizard::class)
         ->set('step', 7)
-        ->set('digitalProgramId', $dp->id)
         ->call('saveDraft')
         ->assertRedirect(route('digital-programs.index'));
 
@@ -557,13 +527,12 @@ test('save as draft on step 7 redirects to index without publishing', function (
 test('assistant cannot publish on step 7', function () {
     $director = User::factory()->create();
     $assistant = User::factory()->assistant($director)->create();
-    $dp = DigitalProgram::factory()->for($director)->create(['is_published' => false]);
+    $program = Program::factory()->for($director)->for(School::factory())->create();
+    $dp = DigitalProgram::factory()->for($director)->create(['program_id' => $program->id, 'is_published' => false]);
 
     $this->actingAs($assistant);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 7)
-        ->set('digitalProgramId', $dp->id)
+    wizardAtStep($program, 7)
         ->call('publish')
         ->assertForbidden();
 
@@ -579,7 +548,6 @@ test('assistant can save as draft on step 7', function () {
 
     Livewire::test(GuidedWizard::class)
         ->set('step', 7)
-        ->set('digitalProgramId', $dp->id)
         ->call('saveDraft')
         ->assertRedirect(route('digital-programs.index'));
 
@@ -616,10 +584,7 @@ test('step 4 offers SAB and persists a new SAB ensemble', function () {
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 4)
         ->set('showNewEnsembleForm', true)
         ->assertSeeHtml('<option value="Sab">')
         ->set('newEnsembleName', 'Mixed Chorus')
@@ -641,10 +606,7 @@ test('step 4 rejects an invalid new ensemble type', function (string $invalidTyp
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 4)
         ->set('showNewEnsembleForm', true)
         ->set('newEnsembleName', 'Mixed Chorus')
         ->set('newEnsembleType', $invalidType)
@@ -663,10 +625,7 @@ test('step 4 accepts every ensemble type for a new ensemble', function (Ensemble
 
     $this->actingAs($user);
 
-    Livewire::test(GuidedWizard::class)
-        ->set('step', 4)
-        ->set('digitalProgramId', $dp->id)
-        ->set('resolvedProgramId', $program->id)
+    wizardAtStep($program, 4)
         ->set('newEnsembleName', 'Mixed Chorus')
         ->set('newEnsembleType', $type->value)
         ->call('createWizardEnsemble')

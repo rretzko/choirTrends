@@ -209,7 +209,7 @@ test('user can submit via vapor file key', function () {
     $user = User::factory()->withoutTwoFactor()->create();
 
     // Simulate a file already uploaded to S3 via Vapor.store()
-    $vaporKey = 'tmp/'.fake()->uuid().'.pdf';
+    $vaporKey = 'tmp/'.fake()->uuid();
     Storage::put($vaporKey, 'fake pdf content');
 
     $response = $this->actingAs($user)->post(route('addProgram.store'), [

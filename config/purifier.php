@@ -39,6 +39,16 @@ return [
             'AutoFormat.AutoParagraph' => false,
             'AutoFormat.RemoveEmpty' => true,
         ],
+        'digital_program' => [
+            'HTML.Doctype' => 'HTML 4.01 Transitional',
+            'HTML.Allowed' => 'p[style],br,h1[style],h2[style],h3[style],strong,b,em,i,u,s,code,ol,ul,li[style],blockquote,a[href|title|target]',
+            'CSS.AllowedProperties' => 'text-align',
+            'HTML.Nofollow' => true,
+            'HTML.TargetBlank' => true,
+            'AutoFormat.AutoParagraph' => false,
+            'AutoFormat.RemoveEmpty' => false,
+            'Output.Newline' => "\n",
+        ],
         'test' => [
             'Attr.EnableID' => 'true',
         ],

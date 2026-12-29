@@ -8,6 +8,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProgramRequest extends FormRequest
 {
+    public const VAPOR_TEMPORARY_KEY_PATTERN = '/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -27,8 +29,9 @@ class StoreProgramRequest extends FormRequest
             // Traditional file upload (for local development)
             'program_file' => 'required_without_all:program_uris,vapor_file_key|nullable|file|mimes:pdf,txt,png,jpg,jpeg,gif,webp',
             // Vapor S3 direct upload key (for production on Vapor)
-            'vapor_file_key' => 'required_without_all:program_uris,program_file|nullable|string',
-            'vapor_file_name' => 'nullable|string',
+            // Only Vapor's temporary uploads (tmp/{uuid}) — never another file in the bucket
+            'vapor_file_key' => ['required_without_all:program_uris,program_file', 'nullable', 'string', 'regex:'.self::VAPOR_TEMPORARY_KEY_PATTERN],
+            'vapor_file_name' => ['nullable', 'required_with:vapor_file_key', 'string', 'max:255', 'regex:/\.(pdf|txt|png|jpe?g|gif|webp)$/i'],
             'vapor_file_type' => 'nullable|string',
             // URL input option
             'program_uris' => 'required_without_all:program_file,vapor_file_key|nullable|string',
@@ -65,6 +68,9 @@ class StoreProgramRequest extends FormRequest
             'program_file.required_without_all' => 'Please upload a file or provide URLs.',
             'program_file.mimes' => 'The file must be a PDF, text file, or image (PNG, JPG, JPEG, GIF, WEBP).',
             'vapor_file_key.required_without_all' => 'Please upload a file or provide URLs.',
+            'vapor_file_key.regex' => 'The upload could not be found. Please choose the file again.',
+            'vapor_file_name.required_with' => 'The file must be a PDF, text file, or image (PNG, JPG, JPEG, GIF, WEBP).',
+            'vapor_file_name.regex' => 'The file must be a PDF, text file, or image (PNG, JPG, JPEG, GIF, WEBP).',
             'program_uris.required_without_all' => 'Please provide URLs or upload a file.',
         ];
     }

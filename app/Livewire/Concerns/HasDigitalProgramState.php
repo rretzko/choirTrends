@@ -476,12 +476,27 @@ trait HasDigitalProgramState
 
     // ─── Initialization helpers ───────────────────────────────────────────────
 
+    /**
+     * A program belonging to the director whose digital programs this user manages, or null.
+     * Program ids reach these components from the browser, so every lookup goes through the owner.
+     */
+    protected function ownedProgram(?int $programId): ?Program
+    {
+        if ($programId === null) {
+            return null;
+        }
+
+        return Program::query()
+            ->where('user_id', auth()->user()->digitalProgramsOwnerId())
+            ->find($programId);
+    }
+
     protected function initializeWizardEnsembles(int $programId): void
     {
         $this->wizardEnsembles = [];
         $this->ensembleSongs = [];
 
-        $program = Program::find($programId);
+        $program = $this->ownedProgram($programId);
 
         if (! $program) {
             return;
@@ -533,7 +548,7 @@ trait HasDigitalProgramState
     protected function initializeSongSettings(int $programId): void
     {
         $userId = auth()->user()->digitalProgramsOwnerId();
-        $songTitles = Program::find($programId)?->songTitles()->with('composer')->get() ?? collect();
+        $songTitles = $this->ownedProgram($programId)?->songTitles()->with('composer')->get() ?? collect();
         $songTitleIds = $songTitles->pluck('id')->all();
 
         $lyricsIds = array_flip(
@@ -555,7 +570,7 @@ trait HasDigitalProgramState
 
     protected function initializeRosterData(int $programId): void
     {
-        $program = Program::find($programId);
+        $program = $this->ownedProgram($programId);
 
         if (! $program) {
             return;
@@ -580,7 +595,7 @@ trait HasDigitalProgramState
 
     protected function saveWizardEnsemblesAndSongs(int $programId, int $digitalProgramId): void
     {
-        $program = Program::findOrFail($programId);
+        $program = $this->ownedProgram($programId) ?? abort(404);
         $syncData = [];
         $songLyricsMap = [];
 

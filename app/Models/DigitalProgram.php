@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Database\Factories\DigitalProgramFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use Mews\Purifier\Facades\Purifier;
 
 /**
  * @property-read User $user
@@ -50,6 +52,35 @@ class DigitalProgram extends Model
                 $digitalProgram->slug = $slug;
             }
         });
+    }
+
+    /**
+     * Clean rich text before it is stored: these fields are printed unescaped on the public program page.
+     */
+    public static function cleanRichText(?string $html): ?string
+    {
+        if ($html === null || trim($html) === '') {
+            return null;
+        }
+
+        $clean = trim((string) Purifier::clean($html, 'digital_program'));
+
+        return $clean === '' ? null : $clean;
+    }
+
+    protected function welcomeMessage(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value): ?string => self::cleanRichText($value));
+    }
+
+    protected function acknowledgments(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value): ?string => self::cleanRichText($value));
+    }
+
+    protected function sponsorText(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value): ?string => self::cleanRichText($value));
     }
 
     protected function casts(): array
