@@ -5,7 +5,6 @@ use App\Models\DigitalProgram;
 use App\Models\Program;
 use App\Models\School;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Livewire;
 
 test('guests are redirected to login', function () {
@@ -80,8 +79,11 @@ test('user cannot toggle publish on another users digital program', function () 
 
     $this->actingAs($attacker);
 
-    expect(fn () => Livewire::test(Index::class)->call('togglePublish', $dp->id))
-        ->toThrow(ModelNotFoundException::class);
+    Livewire::test(Index::class)
+        ->call('togglePublish', $dp->id)
+        ->assertNotFound();
+
+    expect($dp->fresh()->is_published)->toBeFalse();
 });
 
 test('confirm delete opens the modal', function () {
@@ -129,11 +131,10 @@ test('user cannot delete another users digital program', function () {
 
     $this->actingAs($attacker);
 
-    expect(
-        fn () => Livewire::test(Index::class)
-            ->set('confirmingDeleteId', $dp->id)
-            ->call('delete')
-    )->toThrow(ModelNotFoundException::class);
+    Livewire::test(Index::class)
+        ->set('confirmingDeleteId', $dp->id)
+        ->call('delete')
+        ->assertNotFound();
 
     expect(DigitalProgram::find($dp->id))->not->toBeNull();
 });

@@ -11,7 +11,6 @@ use App\Models\Program;
 use App\Models\School;
 use App\Models\SongTitle;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
@@ -95,11 +94,11 @@ test('the guided wizard will not open another director\'s program', function () 
 
     $this->actingAs(User::factory()->create());
 
-    expect(fn () => Livewire::test(GuidedWizard::class)
+    Livewire::test(GuidedWizard::class)
         ->set('startChoice', 'existing')
         ->set('selectedProgramId', $victim['program']->id)
-        ->call('nextStep'))
-        ->toThrow(ModelNotFoundException::class);
+        ->call('nextStep')
+        ->assertNotFound();
 
     expectVictimUntouched($victim);
 });
@@ -109,11 +108,11 @@ test('the power user form will not load another director\'s program', function (
 
     $this->actingAs(User::factory()->create());
 
-    expect(fn () => Livewire::test(PowerUserForm::class)
+    Livewire::test(PowerUserForm::class)
         ->set('startChoice', 'existing')
         ->set('selectedProgramId', $victim['program']->id)
-        ->call('loadProgram'))
-        ->toThrow(ModelNotFoundException::class);
+        ->call('loadProgram')
+        ->assertNotFound();
 
     expectVictimUntouched($victim);
 });
