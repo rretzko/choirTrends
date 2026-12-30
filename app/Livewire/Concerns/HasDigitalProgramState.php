@@ -74,10 +74,10 @@ trait HasDigitalProgramState
     /** @var array{type: string, message: string}|array{} */
     public array $songsCsvResult = [];
 
-    /** @var array<string, list<array{label: string}>> */
+    /** @var array<int|string, list<array{label: string}>> */
     public array $honors = [];
 
-    /** @var array<string, list<array{student_name: string, voice_part: string, honorIndexes: list<int>}>> */
+    /** @var array<int|string, list<array{student_name: string, voice_part: string, honorIndexes: list<int>}>> */
     public array $rosters = [];
 
     // ─── Theme definitions ────────────────────────────────────────────────────
